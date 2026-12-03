@@ -143,6 +143,12 @@ void hdc::write_header(lexer *p, dive *a)
             ddn=simtime[n];
             header.write((char*)&ddn, sizeof(double));
         }
+        
+        // still water level of the source, in the frame of the bed above (shifted by H 23):
+        // REEF3D builds the source sigma columns with it (older REEF3D versions stop reading before it)
+        ddn=SWL-p->H23;
+        header.write((char*)&ddn, sizeof(double));
+        
         ++count;
 
         header.close();

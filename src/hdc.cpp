@@ -165,10 +165,10 @@ void hdc::start(lexer* p, dive* a)
     if(file_conti==2)
     {
         for(q=0; q<numprocs; ++q)
-        {
             result[q].close();
+
+        for(q=0; q<p->M10; ++q)
             wfile[q].close();
-        }
     }
 
     delete [] result;

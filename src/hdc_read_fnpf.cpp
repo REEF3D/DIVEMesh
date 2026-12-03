@@ -98,7 +98,7 @@ void hdc::read_fnpf(lexer *p, dive *a)
         if(file_type==2)
         for(i=0;i<NLx[q];++i)
         for(j=0;j<NLy[q];++j)
-        for(k=0;k<NLz[q]+1;++k)
+        for(k=0;k<NLz[q];++k)       // Fi: knoz+1 values per column, as U, V, W (NLz = knoz+1)
         {
             result[q].read((char*)&ffn, sizeof(float));
         }

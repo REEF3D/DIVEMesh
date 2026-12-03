@@ -106,7 +106,7 @@ void hdc::read_header(lexer *p, dive *a)
         for(k=0;k<NLz[q];++k)
         {
             header.read((char*)&ddn, sizeof(double));
-            Z[k+orig_k[q]] = ddn-p->H23;
+            Z[k+orig_k[q]] = ddn;      // sigma coordinate: no shift (H 23 shifts the bed below)
         }
 
 
@@ -114,7 +114,7 @@ void hdc::read_header(lexer *p, dive *a)
         for(j=0;j<NLy[q];++j)
         {
             header.read((char*)&ddn, sizeof(double));
-            bed[i+orig_i[q]][j+orig_j[q]] = ddn;
+            bed[i+orig_i[q]][j+orig_j[q]] = ddn-p->H23;
         }
 
 
