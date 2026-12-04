@@ -164,11 +164,11 @@ void driver::mainloop()
         }
     }
 
+// Bedlevel (before the slice: the column flags of the sigma and depth-integrated grids use it)
+    pbed->start(p,a);
+
 // Slice
     pslice->start(p,a);
-
-// Bedlevel
-    pbed->start(p,a);
 
 // River corridor grid (R 1 1): extra output, the Cartesian grid is unchanged
 // R 1 2: the logical box of the corridor grid becomes the grid of the run (second pass)

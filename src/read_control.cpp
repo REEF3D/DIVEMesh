@@ -78,6 +78,9 @@ void lexer::read_control()
                 case 6: control>>B6;
                          clear(c,numint);
                          break;
+                case 7: control>>B7;
+                         clear(c,numint);
+                         break;
                 /*case 10: ++B10;
                          clear(c,numint);
                          break;*/

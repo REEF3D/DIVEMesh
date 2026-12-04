@@ -41,6 +41,7 @@ void lexer::ini_default()
     alpha_grid=0.0;
     B5=1;             // int turn on true
     B6=0;             // int turn on CMS
+    B7=0;             // int column flags: 0 from A 10 of ctrl.txt, 1 cell centres, 2 bed level below the top (sigma grids)
     B10=0;
     B101=0;           // int grid spacing xdir
     B102=0;           // int grid spacing ydir
