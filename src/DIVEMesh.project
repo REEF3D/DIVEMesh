@@ -298,6 +298,7 @@
     </VirtualDirectory>
     <VirtualDirectory Name="Geodat">
       <File Name="geodat_filter.cpp"/>
+      <File Name="geodat_finebed.cpp"/>
       <VirtualDirectory Name="Gaussian Kernel">
         <File Name="gaussian_setup.cpp"/>
         <File Name="gaussian.cpp"/>

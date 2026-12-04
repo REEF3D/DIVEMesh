@@ -123,6 +123,10 @@ void geodat::start(lexer* p, dive* a, field2d &bed, field &dist)
 
     prolong(p,a,bed);
 
+    // fine bed for the refined levels of REEF3D::SFLOW (G 70, amr-bed.dat)
+    if(p->G70>0)
+    fine_bed(p,a,bed);
+
     dryside(p,a,bed);
 
     filter(p,a,bed);

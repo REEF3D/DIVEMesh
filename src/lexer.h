@@ -178,6 +178,8 @@ public:
     double G52,G53;
     int G60,G61;
     double G62;
+    int G70,G71;
+    double G71_xs,G71_xe,G71_ys,G71_ye;
 
     int H10;
     double H21,H22,H23;

@@ -355,6 +355,13 @@ void lexer::read_control()
                 case 62: control>>G62;
                          clear(c,numint);
                          break;
+                case 70: control>>G70;
+                         clear(c,numint);
+                         break;
+                case 71: G71=1;
+                         control>>G71_xs>>G71_xe>>G71_ys>>G71_ye;
+                         clear(c,numint);
+                         break;
                 }
                 break;
 

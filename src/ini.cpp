@@ -162,6 +162,9 @@ void lexer::ini_default()
     G60=0;            // int patch geo
     G61=0;            // int add patch geo points
     G62=3.0;          // double patch geo search radius factor
+    G70=0;            // int fine bed for the refined levels of REEF3D::SFLOW (REEF3D G 60 1): r samples per cell and direction (r = 2^G 1 of REEF3D), written to amr-bed.dat (geodat_finebed.cpp); 0 off
+    G71=0;            // int box of the fine bed (G 70): xs xe ys ye; 0 the domain
+    G71_xs=G71_xe=G71_ys=G71_ye=0.0;
 
     H10=0;            // int turn on hydrodynamic coupling procedures
     H21=0.0;          // double deltax

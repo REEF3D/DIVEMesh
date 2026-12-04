@@ -67,6 +67,8 @@ private:
 
     void print_sampled(lexer*,dive*);
 
+    void fine_bed(lexer*,dive*,field2d&);
+
 
     interpolation *pipol;
 
