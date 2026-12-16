@@ -25,15 +25,5 @@ Author: Hans Bihs
 
 intfield1d::intfield1d(lexer *p)
 {
-   	p->Iarray(feld,p->knox+2*xma);
-
-	dx=xma;
+    feld.assign(size_t(p->knox+2*xma), 0);
 }
-
-int& intfield1d::operator()(int ii)
-{
-	return feld[ii+dx];
-}
-
-
-

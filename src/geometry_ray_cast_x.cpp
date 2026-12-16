@@ -26,151 +26,135 @@ Author: Hans Bihs
 
 void geometry::ray_cast_x(lexer* p, dive* a, int ts, int te, intfield &flag, field &dist)
 {
-	double ys,ye,zs,ze;
-	double Px,Py,Pz;
-	double Qx,Qy,Qz;
-	double Rx,Ry,Rz;
-	double Ax,Ay,Az;
-	double Bx,By,Bz;
-	double Cx,Cy,Cz;
-	double PQx,PQy,PQz;
-	double PAx,PAy,PAz;
-	double PBx,PBy,PBz;
-	double PCx,PCy,PCz;
-	double Mx,My,Mz;
-	int js,je,ks,ke;
-	int ir;
-	double u,v,w;
-	double denom;
-	int insidecheck;
+    double ys,ye,zs,ze;
+    double Px,Py,Pz;
+    double Qx,Qy,Qz;
+    double Rx;
+    double Ax,Ay,Az;
+    double Bx,By,Bz;
+    double Cx,Cy,Cz;
+    double PQx,PQy,PQz;
+    double Mx,My,Mz;
+    int js,je,ks,ke;
+    double u,v,w;
+    double denom;
     double psi = 1.0e-8*p->DXM;
+    // the two offsets of the ray differ (irrational ratio): with equal offsets the ray stayed on a triangle
+    // edge at 45 deg to the grid (the diagonal of a wedge face) and missed both triangles
+    double psi2 = 0.7548776662*psi;
 
 
-	for(n=ts; n<te; ++n)
-	{
-	Ax = p->tri_x[n][0];
-	Ay = p->tri_y[n][0];
-	Az = p->tri_z[n][0];
+    for(n=ts; n<te; ++n)
+    {
+        Ax = p->tri_x[n][0];
+        Ay = p->tri_y[n][0];
+        Az = p->tri_z[n][0];
 
-	Bx = p->tri_x[n][1];
-	By = p->tri_y[n][1];
-	Bz = p->tri_z[n][1];
+        Bx = p->tri_x[n][1];
+        By = p->tri_y[n][1];
+        Bz = p->tri_z[n][1];
 
-	Cx = p->tri_x[n][2];
-	Cy = p->tri_y[n][2];
-	Cz = p->tri_z[n][2];
-
-
-
-    ys = MIN3(Ay,By,Cy);
-	ye = MAX3(Ay,By,Cy);
-
-	zs = MIN3(Az,Bz,Cz);
-	ze = MAX3(Az,Bz,Cz);
-
-    js = p->posc_j(ys);
-    je = p->posc_j(ye);
-
-    ks = p->posc_k(zs);
-    ke = p->posc_k(ze);
-
-    ys = MIN3(Ay,By,Cy) - epsi*p->DYP[js + marge];
-	ye = MAX3(Ay,By,Cy) + epsi*p->DYP[je + marge];
-
-	zs = MIN3(Az,Bz,Cz) - epsi*p->DZP[ks + marge];
-	ze = MAX3(Az,Bz,Cz) + epsi*p->DZP[ke + marge];
-
-    js = p->posc_j(ys);
-    je = p->posc_j(ye);
-
-    ks = p->posc_k(zs);
-    ke = p->posc_k(ze);
+        Cx = p->tri_x[n][2];
+        Cy = p->tri_y[n][2];
+        Cz = p->tri_z[n][2];
 
 
-	js = MAX(js,0);
-	je = MIN(je,p->knoy);
 
-	ks = MAX(ks,0);
-	ke = MIN(ke,p->knoz);
+        ys = MIN3(Ay,By,Cy);
+        ye = MAX3(Ay,By,Cy);
 
+        zs = MIN3(Az,Bz,Cz);
+        ze = MAX3(Az,Bz,Cz);
 
-		for(j=js;j<je;j++)
-		for(k=ks;k<ke;k++)
-		{
-		Px = p->xmin-10.0*p->DXM;
-		Py = p->YP[JP]+psi;
-		Pz = p->ZP[KP]+psi;
+        js = p->posc_j(ys);
+        je = p->posc_j(ye);
 
-		Qx = p->xmax+10.0*p->DXM;
-		Qy = p->YP[JP]+psi;
-		Qz = p->ZP[KP]+psi;
+        ks = p->posc_k(zs);
+        ke = p->posc_k(ze);
 
+        ys = MIN3(Ay,By,Cy) - epsi*p->DYP[js + marge];
+        ye = MAX3(Ay,By,Cy) + epsi*p->DYP[je + marge];
 
-		PQx = Qx-Px;
-		PQy = Qy-Py;
-		PQz = Qz-Pz;
+        zs = MIN3(Az,Bz,Cz) - epsi*p->DZP[ks + marge];
+        ze = MAX3(Az,Bz,Cz) + epsi*p->DZP[ke + marge];
 
-		PAx = Ax-Px;
-		PAy = Ay-Py;
-		PAz = Az-Pz;
+        js = p->posc_j(ys);
+        je = p->posc_j(ye);
 
-		PBx = Bx-Px;
-		PBy = By-Py;
-		PBz = Bz-Pz;
-
-		PCx = Cx-Px;
-		PCy = Cy-Py;
-		PCz = Cz-Pz;
-
-		// uvw
-		Mx = PQy*Pz - PQz*Py;
-		My = PQz*Px - PQx*Pz;
-		Mz = PQx*Py - PQy*Px;
+        ks = p->posc_k(zs);
+        ke = p->posc_k(ze);
 
 
-		u = PQx*(Cy*Bz - Cz*By) + PQy*(Cz*Bx - Cx*Bz) + PQz*(Cx*By - Cy*Bx)
-		  + Mx*(Cx-Bx) + My*(Cy-By) + Mz*(Cz-Bz);
+        js = MAX(js,0);
+        je = MIN(je,p->knoy);
 
-		v = PQx*(Ay*Cz - Az*Cy) + PQy*(Az*Cx - Ax*Cz) + PQz*(Ax*Cy - Ay*Cx)
-		  + Mx*(Ax-Cx) + My*(Ay-Cy) + Mz*(Az-Cz);
-
-		w = PQx*(By*Az - Bz*Ay) + PQy*(Bz*Ax - Bx*Az) + PQz*(Bx*Ay - By*Ax)
-		  + Mx*(Bx-Ax) + My*(By-Ay) + Mz*(Bz-Az);
+        ks = MAX(ks,0);
+        ke = MIN(ke,p->knoz);
 
 
-		int check=1;
-		if(u==0.0 && v==0.0 && w==0.0)
-		check = 0;
+        for(j=js;j<je;j++)
+        for(k=ks;k<ke;k++)
+        {
+            Px = p->xmin-10.0*p->DXM;
+            Py = p->YP[JP]+psi;
+            Pz = p->ZP[KP]+psi2;
 
-			if(((u>=0.0 && v>=0.0 && w>=0.0) || (u<0.0 && v<0.0 && w<0.0)) && check==1)
-			{
-			denom = 1.0/(u+v+w);
-			u *= denom;
-			v *= denom;
-			w *= denom;
-
-			Rx = u*Ax + v*Bx + w*Cx;
-
-            i = p->posc_i(Rx);
-
-            int distcheck=1;
+            Qx = p->xmax+10.0*p->DXM;
+            Qy = p->YP[JP]+psi;
+            Qz = p->ZP[KP]+psi2;
 
 
-            if(Rx<p->XP[IP])
-            if(i>=0 && i<p->knox)
-            if(flag(i,j,k)<0 && flag(i-1,j,k)<0)
-            distcheck=0;
+            PQx = Qx-Px;
+            PQy = Qy-Py;
+            PQz = Qz-Pz;
 
-            if(Rx>=p->XP[IP])
-            if(i>=0 && i<p->knox)
-            if(flag(i,j,k)<0 && flag(i+1,j,k)<0)
-            distcheck=0;
+            // uvw
+            Mx = PQy*Pz - PQz*Py;
+            My = PQz*Px - PQx*Pz;
+            Mz = PQx*Py - PQy*Px;
 
-            if(distcheck==1)
-			for(i=0;i<p->knox;++i)
-			dist(i,j,k)=MIN(fabs(Rx-p->XP[IP]),dist(i,j,k));
-			}
-		}
-	}
 
+            u = PQx*(Cy*Bz - Cz*By) + PQy*(Cz*Bx - Cx*Bz) + PQz*(Cx*By - Cy*Bx)
+            + Mx*(Cx-Bx) + My*(Cy-By) + Mz*(Cz-Bz);
+
+            v = PQx*(Ay*Cz - Az*Cy) + PQy*(Az*Cx - Ax*Cz) + PQz*(Ax*Cy - Ay*Cx)
+            + Mx*(Ax-Cx) + My*(Ay-Cy) + Mz*(Az-Cz);
+
+            w = PQx*(By*Az - Bz*Ay) + PQy*(Bz*Ax - Bx*Az) + PQz*(Bx*Ay - By*Ax)
+            + Mx*(Bx-Ax) + My*(By-Ay) + Mz*(Bz-Az);
+
+
+            int check=1;
+            if(u==0.0 && v==0.0 && w==0.0)
+            check = 0;
+
+            if(((u>=0.0 && v>=0.0 && w>=0.0) || (u<0.0 && v<0.0 && w<0.0)) && check==1)
+            {
+                denom = 1.0/(u+v+w);
+                u *= denom;
+                v *= denom;
+                w *= denom;
+
+                Rx = u*Ax + v*Bx + w*Cx;
+
+                i = p->posc_i(Rx);
+
+                int distcheck=1;
+
+                if(Rx<p->XP[IP])
+                if(i>=0 && i<p->knox)
+                if(flag(i,j,k)<0 && flag(i-1,j,k)<0)
+                distcheck=0;
+
+                if(Rx>=p->XP[IP])
+                if(i>=0 && i<p->knox)
+                if(flag(i,j,k)<0 && flag(i+1,j,k)<0)
+                distcheck=0;
+
+                if(distcheck==1)
+                for(i=0;i<p->knox;++i)
+                dist(i,j,k)=MIN(fabs(Rx-p->XP[IP]),dist(i,j,k));
+            }
+        }
+    }
 }

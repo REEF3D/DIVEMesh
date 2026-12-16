@@ -23,25 +23,27 @@ Author: Hans Bihs
 #ifndef FIELD_H_
 #define FIELD_H_
 
-#include<iostream>
 #include"increment.h"
+#include<vector>
 
 class lexer;
-
-using namespace std;
 
 class field : public increment
 {
 public:
+    field(lexer*);
+    field(const field&) = delete;
+    field& operator=(const field&) = delete;
 
-	field(lexer*);
-	double& operator()(int, int, int);
-
+    inline double& operator()(int ii, int jj, int kk)
+    {
+        return feld[((size_t)(ii+xma)*nj + (size_t)(jj+yma))*nk + (size_t)(kk+zma)];
+    };
 
 private:
-	double ***feld;
-	int dx,dy,dz;
-
+    // contiguous storage, index (i,j,k) -> ((i+xma)*nj + j+yma)*nk + k+zma
+    size_t nj, nk;
+    std::vector<double> feld;
 };
 
 #endif

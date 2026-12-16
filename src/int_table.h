@@ -20,21 +20,39 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 Author: Hans Bihs
 --------------------------------------------------------------------*/
 
-#ifndef PRINT_VTU_H_
-#define PRINT_VTU_H_
+#ifndef INT_TABLE_H_
+#define INT_TABLE_H_
 
-#include"lexer.h"
-#include"dive.h"
-#include"increment.h"
+#include<cstdlib>
+#include<cstddef>
+#include<memory>
+#include<new>
 
-class print_vtu : public increment
+// rows x cols ints in one block, used as table[q][c]. calloc leaves large
+// untouched blocks as unmapped zero pages, so over-allocated rows are free.
+class int_table
 {
 public:
-    print_vtu(lexer*);
-    virtual ~print_vtu() = default;
-    void start(lexer*,dive*);
+    void allocate(size_t rows, int cols)
+    {
+        ncols = size_t(cols);
+        nrows = rows;
+        data.reset(static_cast<int*>(std::calloc(rows*ncols>0 ? rows*ncols : 1, sizeof(int))));
+
+        if(!data)
+        throw std::bad_alloc();
+    }
+
+    inline int* operator[](size_t q) { return data.get() + q*ncols; }
+    inline const int* operator[](size_t q) const { return data.get() + q*ncols; }
+
+    size_t rows() const { return nrows; }
+
 private:
-    double ipol(dive*,field&);
+    struct free_deleter { void operator()(int *ptr) const { std::free(ptr); } };
+
+    std::unique_ptr<int,free_deleter> data;
+    size_t ncols = 0, nrows = 0;
 };
 
 #endif

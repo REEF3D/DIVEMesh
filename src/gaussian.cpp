@@ -20,114 +20,119 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 Author: Hans Bihs
 --------------------------------------------------------------------*/
 
-#include"gaussian.h"
-#include"dive.h"
-#include"lexer.h"
+#include "gaussian.h"
+#include "dive.h"
+#include "lexer.h"
+#include <algorithm>
+#include <cmath>
+#include <sstream>
 
-gaussian::gaussian(lexer *p, dive *a) 
-{
-    sigma=5.0*p->DXM;
-    
-    cutoff  = 3.0*sigma;
-    
-}
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
-gaussian::~gaussian()
+gaussian::gaussian(lexer *p, dive *a)
 {
+    const double sigma = 5.0*p->DXYM;
+
+    cutoff = 3.0*sigma;
+
+    sigmaP2M2 = 2.0*sigma*sigma;
 }
 
 void gaussian::start(lexer *p, dive *a, int numpt, double *Fx, double *Fy, double *Fz, double *XC, double *YC, int kx, int ky, double **f)
 {
     setup(p,a,Fx,Fy,Fz,XC,YC,kx,ky);
-    
-    counter=0;
-    for(i=0;i<kx;++i)
-    for(j=0;j<ky;++j)
+
+    int counter=0;
+
+    const int progress_output_interval = 1000;
+    #pragma omp parallel for collapse(2) schedule(dynamic)
+    for(int i=0; i<kx; ++i)
+    for(int j=0; j<ky; ++j)
     {
-    f[i+3][j+3] = gxy(p,a,Fx,Fy,Fz,XC,YC,kx,ky,f);
-    ++counter;
-    
-    if(counter%1000==0)
-    cout<<"> processed cells: "<<counter<<endl;
+        f[i+3][j+3] = gxy(p,i,j,Fx,Fy,Fz,XC,YC);
+        ++counter;
+
+        if(counter%progress_output_interval==0)
+        {
+            std::stringstream ss;
+            ss<<"> processed cells: "<<counter<<endl;
+            cout<<ss.str();
+        }
     }
 }
 
-double gaussian::gxy(lexer *p, dive *a, double *Fx, double *Fy, double *Fz, double *XC, double *YC, int kx, int ky, double **f)
-{    
-    xc = XC[IP];
-    yc = YC[JP];
+double gaussian::gxy(lexer *p, int i, int j, double *Fx, double *Fy, double *Fz, double *XC, double *YC)
+{
+    constexpr int radius = 3;
 
-    g=0.0;
-    wsum=0.0;
-    
-    int radius=3;
+    const double xc = XC[IP];
+    const double yc = YC[JP];
 
-    double zmean=0.0;
-    cp=0;
+    double g = 0.0;
+    double wsum = 0.0;
+    double zmean = 0.0;
+    int cp = 0;
+
+    double w;
+    double rx, ry, r2;
+    int is,ie,js,je;
+    int r,s,t,q;
+    int count;
+    bool fullwindow;
+
     do{
-        is=MAX(i-dij-cp,-radius);
-        ie=MIN(i+dij+cp,Nx-radius);
-        
-        js=MAX(j-dij-cp,-radius);
-        je=MIN(j+dij+cp,Ny-radius);
-        
-   
+        is = std::max(i-dij-cp,-radius);
+        ie = std::min(i+dij+cp,Nx-radius-1);
+
+        js = std::max(j-dij-cp,-radius);
+        je = std::min(j+dij+cp,Ny-radius-1);
+
         zmean=0.0;
         count=0;
-        for(r=is;r<ie;++r)
+        g=0.0;
+        wsum=0.0;
+        for(r=is; r<=ie;++r)
         {
-            for(s=js;s<je;++s)
+            for(s=js; s<=je;++s)
             {
                 for(t=0;t<ptnum[r+dd][s+dd];++t)
                 {
                     q = ptid[r+dd][s+dd][t];
-                
-                    dist = sqrt(pow(xc-Fx[q],2.0) + pow(yc-Fy[q],2.0));
-                    
+
                     rx = xc-Fx[q];
                     ry = yc-Fy[q];
                     r2 = rx*rx + ry*ry;
-                    
-                    //if(w<1.0e-15)
-                    //cout<<"GEO smal w !!!!!!!! %%%%%%%"<<endl;
-                    
+
                     //if(r2<cutoff)
                     //{
-                    w = exp(-r2 / (2.0*sigma*sigma));
-                    
-                    wsum+=w;
-                    
-                    g += w*Fz[q];
-                    
-                    ++count;
-                    zmean+=Fz[q];
+                        w = exp(-r2 / sigmaP2M2);
+
+                        wsum += w;
+
+                        g += w*Fz[q];
+
+                        ++count;
+                        zmean+=Fz[q];
                     //}
                 }
-                    
-                
             }
-
         }
+
+        fullwindow = (is==-radius && ie==Nx-radius-1 && js==-radius && je==Ny-radius-1);
+
         if(count>0)
-        zmean=zmean/double(count);
-  
-    cp+=2;//*(count+1);
-    //cout<<"IWD  cp: "<<cp<<" count: "<<count<<endl;
-    }while(count<MIN(p->G18,p->Np));
-    
+        zmean = zmean/double(count);
+
+        cp += 2;
+    }
+    while(count<std::min(p->G18,p->Np) && !fullwindow);
+
     if(wsum>0.0)
-    g/=wsum;
-    
-    if(wsum==0.0)
-    g/=1.0e20;
-    
+    g /= wsum;
+    else if(wsum==0.0)
+    g /= 1.0e20;
+
     return g;
 }
-
-
-
-
-
-
-
-

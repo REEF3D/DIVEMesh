@@ -20,13 +20,13 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 Author: Hans Bihs
 --------------------------------------------------------------------*/
 
-#include"geodat.h"
-#include"lexer.h"
-#include"dive.h"
-#include<iostream>
-#include<fstream>
-#include<sys/stat.h>
-#include<sys/types.h>
+#include "geodat.h"
+#include "lexer.h"
+#include "dive.h"
+#include <iostream>
+#include <fstream>
+#include <sys/stat.h>
+#include <sys/types.h>
 
 void geodat::print(lexer* p, dive* a, int Np, double *Fx, double *Fy, double *Fz, int mode)
 {
@@ -34,184 +34,158 @@ void geodat::print(lexer* p, dive* a, int Np, double *Fx, double *Fy, double *Fz
     int iin,offset[100];
     float ffn;
     int count;
-    
-	mkdir("./DIVEMesh_Geo",0777);
-    
+
+    mkdir("./DIVEMesh_Geo",0777);
+
     if(mode==1)
     {
-    sprintf(name,"./DIVEMesh_Geo/REEF3D_geodat-%i.vtu",printcount);
-    ++printcount;
+        snprintf(name,sizeof(name),"./DIVEMesh_Geo/REEF3D_geodat-%i.vtp",printcount);
+        ++printcount;
     }
-    
-    if(mode==2)
-    sprintf(name,"./DIVEMesh_Geo/REEF3D_geodat_patch.vtu");
-    
-    
+    else if(mode==2)
+    {
+        snprintf(name,sizeof(name),"./DIVEMesh_Geo/REEF3D_geodat_patch.vtp");
+    }
 
-
-
-	ofstream result;
-	result.open(name, ios::binary);
+    ofstream result;
+    result.open(name, ios::binary);
 
     n=0;
 
-	offset[n]=0;
-	++n;
-	
-	offset[n]=offset[n-1]+4*(Np)+4;
-	++n;
-	offset[n]=offset[n-1]+4*(Np)+4;
-	++n;	
-	offset[n]=offset[n-1]+4*(Np)+4;
-	++n;	
-    offset[n]=offset[n-1]+4*(Np)+4;
-	++n;	
-	
-	// end scalars
-    offset[n]=offset[n-1]+4*(Np)*3+4;
-    ++n;
-    offset[n]=offset[n-1]+4*(Np)*2+4;
-    ++n;
-	offset[n]=offset[n-1]+4*(Np)+4;
-    ++n;
-	offset[n]=offset[n-1]+4*(Np)+4;
+    offset[n]=0;
     ++n;
 
-	//---------------------------------------------
-	n=0;
-	result<<"<?xml version=\"1.0\"?>"<<endl;
-	result<<"<VTKFile type=\"UnstructuredGrid\" version=\"0.1\" byte_order=\"LittleEndian\">"<<endl;
-	result<<"<UnstructuredGrid>"<<endl;
-	result<<"<Piece NumberOfPoints=\""<<Np<<"\" NumberOfCells=\""<<Np<<"\">"<<endl;
-	
-	
-	result<<"<PointData >"<<endl;
-    result<<"<DataArray type=\"Float32\" Name=\"radius\"  format=\"appended\" offset=\""<<offset[n]<<"\" />"<<endl;
+    offset[n]=offset[n-1]+sizeof(float)*Np+sizeof(int); // radius
     ++n;
-	result<<"<DataArray type=\"Float32\" Name=\"X_Coord\"  format=\"appended\" offset=\""<<offset[n]<<"\" />"<<endl;
+    offset[n]=offset[n-1]+sizeof(float)*Np+sizeof(int); // X_Coord
     ++n;
-    result<<"<DataArray type=\"Float32\" Name=\"Y_Coord\"  format=\"appended\" offset=\""<<offset[n]<<"\" />"<<endl;
+    offset[n]=offset[n-1]+sizeof(float)*Np+sizeof(int); // Y_Coord
     ++n;
-    result<<"<DataArray type=\"Float32\" Name=\"Z_Coord\"  format=\"appended\" offset=\""<<offset[n]<<"\" />"<<endl;
+    offset[n]=offset[n-1]+sizeof(float)*Np+sizeof(int); // Z_Coord
     ++n;
-	result<<"</PointData>"<<endl;
-	
-	
-	
 
-    result<<"<Points>"<<endl;
-    result<<"<DataArray type=\"Float32\"  NumberOfComponents=\"3\"  format=\"appended\" offset=\""<<offset[n]<<"\" />"<<endl;
+    // end scalars
+    offset[n]=offset[n-1]+sizeof(float)*Np*3+sizeof(int); // points
     ++n;
-    result<<"</Points>"<<endl;
-	
-	
-
-    result<<"<Cells>"<<endl;
-	result<<"<DataArray type=\"Int32\"  Name=\"connectivity\"  format=\"appended\" offset=\""<<offset[n]<<"\" />"<<endl;
+    offset[n]=offset[n-1]+sizeof(int)*Np*2+sizeof(int); // connectivity
     ++n;
-	result<<"<DataArray type=\"Int32\"  Name=\"offsets\"  format=\"appended\" offset=\""<<offset[n]<<"\" />"<<endl;
-	++n;
-    result<<"<DataArray type=\"Int32\"  Name=\"types\"  format=\"appended\" offset=\""<<offset[n]<<"\" />"<<endl;
+    offset[n]=offset[n-1]+sizeof(int)*Np+sizeof(int); // offsets
     ++n;
-	result<<"</Cells>"<<endl;
 
-    result<<"</Piece>"<<endl;
-    result<<"</UnstructuredGrid>"<<endl;
+    //---------------------------------------------
+    n=0;
+    result<<"<?xml version=\"1.0\"?>\n";
+    result<<"<VTKFile type=\"PolyData\" version=\"0.1\" byte_order=\"LittleEndian\">\n";
+    result<<"<PolyData>\n";
+    result<<"<Piece NumberOfPoints=\""<<Np<<"\" NumberOfVerts=\""<<Np<<"\">\n";
 
-//----------------------------------------------------------------------------
-    result<<"<AppendedData encoding=\"raw\">"<<endl<<"_";
-	
+    result<<"<PointData>\n";
+    result<<"<DataArray type=\"Float32\" Name=\"radius\" format=\"appended\" offset=\""<<offset[n]<<"\"/>\n";
+    ++n;
+    result<<"<DataArray type=\"Float32\" Name=\"X_Coord\" format=\"appended\" offset=\""<<offset[n]<<"\"/>\n";
+    ++n;
+    result<<"<DataArray type=\"Float32\" Name=\"Y_Coord\" format=\"appended\" offset=\""<<offset[n]<<"\"/>\n";
+    ++n;
+    result<<"<DataArray type=\"Float32\" Name=\"Z_Coord\" format=\"appended\" offset=\""<<offset[n]<<"\"/>\n";
+    ++n;
+    result<<"</PointData>\n";
 
-//  radius
-    iin=4*(Np);
-    result.write((char*)&iin, sizeof(int));
-	for(n=0;n<Np;++n)
-	{
-	ffn=0.1*p->DXM;
-	result.write((char*)&ffn, sizeof(float));
-	}
-	
-//  X_coord
-    iin=4*(Np);
-    result.write((char*)&iin, sizeof(int));
-	for(n=0;n<Np;++n)
-	{
-	ffn=float(p->Xout(Fx[n],Fy[n]));
-	result.write((char*)&ffn, sizeof(float));
-	}
-    
-//  Y_Coord
-    iin=4*(Np);
-    result.write((char*)&iin, sizeof(int));
-	for(n=0;n<Np;++n)
-	{
-	ffn=float(p->Yout(Fx[n],Fy[n]));
-	result.write((char*)&ffn, sizeof(float));
-	}
-    
-//  Z_Coord
-    iin=4*(Np);
-    result.write((char*)&iin, sizeof(int));
-	for(n=0;n<Np;++n)
-	{
-	ffn=float(Fz[n]);
-	result.write((char*)&ffn, sizeof(float));
-	}
+    result<<"<Points>\n";
+    result<<"<DataArray type=\"Float32\" NumberOfComponents=\"3\" format=\"appended\" offset=\""<<offset[n]<<"\"/>\n";
+    ++n;
+    result<<"</Points>\n";
 
+    result<<"<Verts>\n";
+    result<<"<DataArray type=\"Int32\" Name=\"connectivity\" format=\"appended\" offset=\""<<offset[n]<<"\"/>\n";
+    ++n;
+    result<<"<DataArray type=\"Int32\" Name=\"offsets\" format=\"appended\" offset=\""<<offset[n]<<"\"/>\n";
+    ++n;
+    result<<"</Verts>\n";
 
-//  XYZ
-	iin=4*(Np)*3;
-	result.write((char*)&iin, sizeof(int));
+    result<<"</Piece>\n";
+    result<<"</PolyData>\n";
+
+    result<<"<AppendedData encoding=\"raw\">\n_";
+    //----------------------------------------------------------------------------
+
+    //  radius
+    iin=sizeof(float)*Np;
+    result.write((char*)&iin,sizeof(int));
     for(n=0;n<Np;++n)
-	{
-	ffn=float(p->Xout(Fx[n],Fy[n]));
-	result.write((char*)&ffn, sizeof(float));
+    {
+        ffn=0.1*p->DXYM;
+        result.write((char*)&ffn,sizeof(float));
+    }
 
-	ffn=float(p->Yout(Fx[n],Fy[n]));
-	result.write((char*)&ffn, sizeof(float));
+    //  X_coord
+    iin=sizeof(float)*Np;
+    result.write((char*)&iin,sizeof(int));
+    for(n=0;n<Np;++n)
+    {
+        ffn=float(p->Xout(Fx[n],Fy[n]));
+        result.write((char*)&ffn,sizeof(float));
+    }
 
-	ffn=float(Fz[n]);
-	result.write((char*)&ffn, sizeof(float));
-	}
-	
-//  Connectivity
-	count=0;
-    iin=4*(Np)*2;
-    result.write((char*)&iin, sizeof(int));
-	for(n=0;n<Np;++n)
-	{
-	iin=int(0);
-	result.write((char*)&iin, sizeof(int));
+    //  Y_Coord
+    iin=sizeof(float)*Np;
+    result.write((char*)&iin,sizeof(int));
+    for(n=0;n<Np;++n)
+    {
+        ffn=float(p->Yout(Fx[n],Fy[n]));
+        result.write((char*)&ffn,sizeof(float));
+    }
 
-	iin=int(count);
-	result.write((char*)&iin, sizeof(int));
-	++count;
-	}
+    //  Z_Coord
+    iin=sizeof(float)*Np;
+    result.write((char*)&iin,sizeof(int));
+    for(n=0;n<Np;++n)
+    {
+        ffn=float(Fz[n]);
+        result.write((char*)&ffn,sizeof(float));
+    }
 
-//  Offset of Connectivity
-	count=0;
-    iin=4*(Np);
-    result.write((char*)&iin, sizeof(int));
-	for(n=0;n<Np;++n)
-	{
-	iin=(count+1)*2;
-	result.write((char*)&iin, sizeof(int));
-	++count;
-	}
+    //  XYZ
+    iin=sizeof(float)*Np*3;
+    result.write((char*)&iin,sizeof(int));
+    for(n=0;n<Np;++n)
+    {
+        ffn=float(p->Xout(Fx[n],Fy[n]));
+        result.write((char*)&ffn,sizeof(float));
 
+        ffn=float(p->Yout(Fx[n],Fy[n]));
+        result.write((char*)&ffn,sizeof(float));
 
-//  Cell types
-    iin=4*(Np);
-    result.write((char*)&iin, sizeof(int));
-	for(n=0;n<Np;++n)
-	{
-	iin=1;
-	result.write((char*)&iin, sizeof(int));
-	}
+        ffn=float(Fz[n]);
+        result.write((char*)&ffn,sizeof(float));
+    }
 
-	result<<endl<<"</AppendedData>"<<endl;
+    //  Connectivity
+    count=0;
+    iin=sizeof(int)*Np*2;
+    result.write((char*)&iin,sizeof(int));
+    for(n=0;n<Np;++n)
+    {
+        iin=int(0);
+        result.write((char*)&iin,sizeof(int));
+
+        iin=int(count);
+        result.write((char*)&iin,sizeof(int));
+        ++count;
+    }
+
+    //  Offset of Connectivity
+    count=0;
+    iin=sizeof(int)*Np;
+    result.write((char*)&iin,sizeof(int));
+    for(n=0;n<Np;++n)
+    {
+        iin=(count+1)*2;
+        result.write((char*)&iin,sizeof(int));
+        ++count;
+    }
+
+    result<<"\n</AppendedData>\n";
     result<<"</VTKFile>"<<endl;
 
-	result.close();
+    result.close();
 }
-

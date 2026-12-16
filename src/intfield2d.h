@@ -23,25 +23,27 @@ Author: Hans Bihs
 #ifndef INTFIELD2D_H_
 #define INTFIELD2D_H_
 
-#include<iostream>
 #include"increment.h"
+#include<vector>
 
 class lexer;
-
-using namespace std;
 
 class intfield2d : public increment
 {
 public:
+    intfield2d(lexer*);
+    intfield2d(const intfield2d&) = delete;
+    intfield2d& operator=(const intfield2d&) = delete;
 
-	intfield2d(lexer*);
-	int& operator()(int, int);
+    inline int& operator()(int ii, int jj)
+    {
+        return feld[(size_t)(ii+xma)*nj + (size_t)(jj+yma)];
+    };
 
 private:
-	int **feld;
-	int dx,dy;
+    // contiguous storage, index (i,j,k) -> ((i+xma)*nj + j+yma)*nk + k+zma
+    size_t nj;
+    std::vector<int> feld;
 };
 
 #endif
-
-

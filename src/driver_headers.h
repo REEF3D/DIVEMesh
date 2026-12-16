@@ -28,23 +28,27 @@ Author: Hans Bihs
 #include"initialize.h"
 
 #include"bc.h"
-#include<iostream>
 #include"lexer.h"
 #include"dive.h"
 #include"print_grid.h"
-#include"print_vtu.h"
+#include"print_vts.h"
 #include"surface.h"
 #include"solid.h"
 #include"topo.h"
 
 #include"geodat.h"
 #include"bedlevel.h"
+#include"corridor.h"
+#include"multiblock.h"
 #include"dataset.h"
 #include"slice.h"
 
-#include"print_stl.h"
+#include"print_3D.h"
 #include"print_stl_geodat.h"
 
 #include"hdc.h"
+#include"catchment.h"
+
+#include<iostream>
 
 #endif

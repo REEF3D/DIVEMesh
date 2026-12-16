@@ -19,19 +19,22 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 --------------------------------------------------------------------
 Author: Hans Bihs
 --------------------------------------------------------------------*/
-#include"decomp.h"
 
-void decomp::partition_correction(lexer* p, dive* a)
+#ifndef PRINT_VTU_H_
+#define PRINT_VTU_H_
+
+#include"lexer.h"
+#include"dive.h"
+#include"increment.h"
+
+class print_vts : public increment
 {
-    cout<<"maindir: "<<maindir<<endl;
-    
-	if(maindir==1)
-	partition_correct_x(p,a);
-	
-	if(maindir==2)
-	partition_correct_y(p,a);
-	
-	if(maindir==3)
-	partition_correct_z(p,a);
-}
-	
+public:
+    print_vts(lexer*);
+    virtual ~print_vts() = default;
+    void start(lexer*,dive*);
+private:
+    double ipol(dive*,field&);
+};
+
+#endif

@@ -30,26 +30,29 @@ Author: Hans Bihs
 #include"increment.h"
 #include"field2d.h"
 #include"intfield2d.h"
+#include"int_table.h"
+#include"geo_export.h"
 
 using namespace std;
- 
+
 class dive : public increment, public resize_class
 {
- public:
-
+public:
     dive(lexer*);
     virtual ~dive();
-    void initialize();
 
     intfield flag;         // water/soC12/empty  +  which bc
-	intfield solid,topo,porous;
+    intfield solid,topo;
     field solid_dist,topo_dist;
     intfield subgrid;      // for all water cells: number of subgrid
-    field2d topobed,solidbed; 
+    field2d topobed,solidbed;
     field2d bedlevel;      // combined bedlevel
-    field2d zstl_max,zstl_min;
+    field2d geobed;        // geodat bed level, before the S/T entities
     field2d dataset;
+    field2d zstl_min,zstl_max;
     intfield2d flagslice,subslice;
+
+    geo_export gex;        // S/T geometry for REEF3D
 
     int knox,knoy,knoz;
     int maxknox;
@@ -57,58 +60,51 @@ class dive : public increment, public resize_class
     int **surf,**surf_solid;
     int *in,*ut,*fsf,*bed,*wall;                                // surface counter
     int *subknox,*subknoy,*subknoz;
-	int i_dir,j_dir,k_dir;
+    int i_dir,j_dir,k_dir;
     int *solid_gcbextra,*topo_gcbextra,*tot_gcbextra;
 
-	//domain decomp
-	int *mpx,*mpy,*mpz;                                         // possible subgrids in each directions
+    //domain decomp
+    int *mpx,*mpy,*mpz;                                         // possible subgrids in each directions
     int mx,my,mz;                                               // final subgrids in each direction
 
-	double *xorig,*yorig,*zorig;                                // origin in [m] for each subgrid
+    double *xorig,*yorig,*zorig;                                // origin in [m] for each subgrid
     int *xnode,*ynode,*znode;                                   // origin of subgrids in ijk in large grid
 
     int para1count,para2count,para3count,para4count,para5count,para6count;
     int paraslice1count,paraslice2count,paraslice3count,paraslice4count;
     int paracoslice1count,paracoslice2count,paracoslice3count,paracoslice4count;
     int paraco1count,paraco2count,paraco3count,paraco4count,paraco5count,paraco6count;
-    int **para1sf,**para2sf,**para3sf,**para4sf,**para5sf,**para6sf;
-    int **paraslice1sf,**paraslice2sf,**paraslice3sf,**paraslice4sf;
-	int **para1void,**para2void,**para3void,**para4void,**para5void,**para6void;
-    int **para1co,**para2co,**para3co,**para4co,**para5co,**para6co;
-    int **paracoslice1sf,**paracoslice2sf,**paracoslice3sf,**paracoslice4sf;
+    int_table para1sf,para2sf,para3sf,para4sf,para5sf,para6sf;
+    int_table paraslice1sf,paraslice2sf,paraslice3sf,paraslice4sf;
+    int_table para1co,para2co,para3co,para4co,para5co,para6co;
+    int_table paracoslice1sf,paracoslice2sf,paracoslice3sf,paracoslice4sf;
     int *para1,*para2,*para3,*para4,*para5,*para6;              // para surface counter
     int *paraco1,*paraco2,*paraco3,*paraco4,*paraco5,*paraco6;
     int *paraslice1,*paraslice2,*paraslice3,*paraslice4;              // paraslice surface counter
-    int *paracoslice1,*paracoslice2,*paracoslice3,*paracoslice4; 
+    int *paracoslice1,*paracoslice2,*paracoslice3,*paracoslice4;
     int *nbpara1,*nbpara2,*nbpara3,*nbpara4,*nbpara5,*nbpara6;  // neigbours for each subgrid
 
     int*** sgfield;
-    
+
     int **periodicX,*periodicXall;
 
     //ibm
     int maxsurf;
-	int *mpi_index, *mpi_edges, mpi_edgenum;
-	int *solid_gcb,*topo_gcb;
-	
-	//polygon objects
-	int vertice_num, polygon_num;
-	int **polygon,*numvert,*polygon_offset,polygon_sum;
-	double **vertice;
-	
-	
-	// MG
-	int ***paramg1,***paramg2,***paramg3,***paramg4,***paramg5,***paramg6;
-	int *paramg1_count,*paramg2_count,*paramg3_count,*paramg4_count,*paramg5_count,*paramg6_count;
-	int **paramgsub1,**paramgsub2,**paramgsub3,**paramgsub4,**paramgsub5,**paramgsub6;
-	int maxcoarse,maxlevels;
-	int *mgx,*mgy,*mgz;
-	int **submgx,**submgy,**submgz;
-	int **xoff,**yoff,**zoff;
-	int *magx,*magy,*magz;
-	int **submg;
+    int *mpi_index, *mpi_edges, mpi_edgenum;
+    int *solid_gcb,*topo_gcb;
 
+
+
+    // MG
+    int ***paramg1,***paramg2,***paramg3,***paramg4,***paramg5,***paramg6;
+    int *paramg1_count,*paramg2_count,*paramg3_count,*paramg4_count,*paramg5_count,*paramg6_count;
+    int **paramgsub1,**paramgsub2,**paramgsub3,**paramgsub4,**paramgsub5,**paramgsub6;
+    int maxcoarse,maxlevels;
+    int *mgx,*mgy,*mgz;
+    int **submgx,**submgy,**submgz;
+    int **xoff,**yoff,**zoff;
+    int *magx,*magy,*magz;
+    int **submg;
 };
-
 
 #endif

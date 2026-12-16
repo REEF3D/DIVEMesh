@@ -20,12 +20,14 @@ OBJECTS  := $(SRC:%.cpp=$(OBJ_DIR)/%.o)
 all: CXXFLAGS += -w -O3
 all: $(APP_DIR)/$(TARGET)
 
-debug: CXXFLAGS += -O0 -w -g -g3
+debug: CXXFLAGS += -O0 -Wall -g -g3
 debug: $(APP_DIR)/$(TARGET)
 
 $(OBJ_DIR)/%.o: %.cpp
 	@mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
+
+-include $(OBJECTS:.o=.d)
 
 $(APP_DIR)/$(TARGET): $(OBJECTS)
 	@mkdir -p $(@D)

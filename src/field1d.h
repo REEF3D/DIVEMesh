@@ -20,29 +20,29 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 Author: Hans Bihs
 --------------------------------------------------------------------*/
 
-
 #ifndef FIELD1D_H_
 #define FIELD1D_H_
 
-#include<iostream>
 #include"increment.h"
+#include<vector>
 
 class lexer;
-
-using namespace std;
 
 class field1d : public increment
 {
 public:
+    field1d(lexer*);
+    field1d(const field1d&) = delete;
+    field1d& operator=(const field1d&) = delete;
 
-	field1d(lexer*);
-	double& operator()(int);
+    inline double& operator()(int ii)
+    {
+        return feld[(size_t)(ii+xma)];
+    };
 
 private:
-	double *feld;
-	int dx;
-
+    // contiguous storage, index (i,j,k) -> ((i+xma)*nj + j+yma)*nk + k+zma
+    std::vector<double> feld;
 };
 
 #endif
-

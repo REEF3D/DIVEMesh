@@ -17,6 +17,12 @@
   <Description/>
   <Dependencies/>
   <VirtualDirectory Name="Headers">
+    <VirtualDirectory Name="Curvilinear">
+      <File Name="corridor.h"/>
+    </VirtualDirectory>
+    <VirtualDirectory Name="Hydro">
+      <File Name="catchment.h"/>
+    </VirtualDirectory>
     <VirtualDirectory Name="Porous Structures">
       <File Name="porous.h"/>
     </VirtualDirectory>
@@ -63,12 +69,18 @@
         <File Name="driver_declarations.h"/>
       </VirtualDirectory>
       <VirtualDirectory Name="Printer">
+        <File Name="georef.h"/>
         <File Name="print_stl_geodat.h"/>
         <File Name="print_grid.h"/>
-        <File Name="print_vtu.h"/>
-        <File Name="print_stl.h"/>
+        <File Name="gridfile_v2.h"/>
+        <File Name="geo_export.h"/>
+        <File Name="multiblock.h"/>
+        <File Name="corridor.h"/>
+        <File Name="print_vts.h"/>
+        <File Name="print_3D.h"/>
       </VirtualDirectory>
       <VirtualDirectory Name="Grid">
+        <File Name="int_table.h"/>
         <VirtualDirectory Name="Coordinates">
           <File Name="coordinates.h"/>
         </VirtualDirectory>
@@ -84,6 +96,8 @@
           <File Name="intfield.h"/>
           <File Name="intfield1d.h"/>
           <File Name="intfield2d.h"/>
+          <File Name="int_table.h"/>
+          <File Name="read_points.h"/>
         </VirtualDirectory>
         <File Name="resize.h"/>
       </VirtualDirectory>
@@ -96,6 +110,18 @@
     </VirtualDirectory>
   </VirtualDirectory>
   <VirtualDirectory Name="Sources">
+    <VirtualDirectory Name="Curvilinear">
+      <File Name="corridor.cpp"/>
+      <File Name="corridor_grid.cpp"/>
+      <File Name="corridor_harmonic.cpp"/>
+      <File Name="corridor_path.cpp"/>
+      <File Name="corridor_raster.cpp"/>
+    </VirtualDirectory>
+    <VirtualDirectory Name="Hydro">
+      <File Name="catchment.cpp"/>
+      <File Name="catchment_flow.cpp"/>
+      <File Name="catchment_grid.cpp"/>
+    </VirtualDirectory>
     <VirtualDirectory Name="Porous Structures">
       <File Name="porous.cpp"/>
     </VirtualDirectory>
@@ -179,11 +205,8 @@
       </VirtualDirectory>
     </VirtualDirectory>
     <VirtualDirectory Name="Decomposition">
+      <File Name="decomp_partition_auto.cpp"/>
       <VirtualDirectory Name="Correction">
-        <File Name="decomp_correction_z.cpp"/>
-        <File Name="decomp_correction_y.cpp"/>
-        <File Name="decomp_correction_x.cpp"/>
-        <File Name="decomp_correction.cpp"/>
       </VirtualDirectory>
       <File Name="decomp_partition_planes.cpp"/>
       <File Name="decomp_vtp.cpp"/>
@@ -197,7 +220,6 @@
       <File Name="decomp_periodic.cpp"/>
       <File Name="decomp_surface.cpp"/>
       <File Name="decomp_partition.cpp"/>
-      <File Name="decomp_analyse.cpp"/>
       <File Name="decomp_costfunc.cpp"/>
       <File Name="decomp_paraslice.cpp"/>
     </VirtualDirectory>
@@ -261,14 +283,22 @@
       <VirtualDirectory Name="Printer">
         <File Name="print_stl_geodat.cpp"/>
         <File Name="print_grid.cpp"/>
-        <File Name="print_vtu.cpp"/>
+        <File Name="geo_export.cpp"/>
+        <File Name="multiblock.cpp"/>
+        <File Name="corridor.cpp"/>
+        <File Name="corridor_grid.cpp"/>
+        <File Name="corridor_harmonic.cpp"/>
+        <File Name="corridor_path.cpp"/>
+        <File Name="corridor_raster.cpp"/>
+        <File Name="print_vts.cpp"/>
         <File Name="print_debug.cpp"/>
-        <File Name="print_solid.cpp"/>
+        <File Name="print_3D.cpp"/>
         <File Name="print_bottom.cpp"/>
       </VirtualDirectory>
     </VirtualDirectory>
     <VirtualDirectory Name="Geodat">
       <File Name="geodat_filter.cpp"/>
+      <File Name="geodat_finebed.cpp"/>
       <VirtualDirectory Name="Gaussian Kernel">
         <File Name="gaussian_setup.cpp"/>
         <File Name="gaussian.cpp"/>
@@ -289,9 +319,9 @@
         <File Name="inverse_dist.cpp"/>
       </VirtualDirectory>
       <VirtualDirectory Name="Kriging">
+        <File Name="kriging_local.cpp"/>
         <File Name="kriging_ini.cpp"/>
         <File Name="kriging_solve.cpp"/>
-        <File Name="kriging_rearrange.cpp"/>
         <File Name="kriging.cpp"/>
       </VirtualDirectory>
       <File Name="geodat_multigrid.cpp"/>

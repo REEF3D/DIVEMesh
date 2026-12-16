@@ -25,17 +25,12 @@ Author: Hans Bihs
 
 class lexer;
 class dive;
-class field2d;
-
-using namespace std;
 
 class interpolation
 {
 public:
-
+    virtual ~interpolation() = default;
     virtual void start(lexer*,dive*,int,double*,double*,double*,double*,double*,int,int,double**)=0;
 };
 
 #endif
-
-

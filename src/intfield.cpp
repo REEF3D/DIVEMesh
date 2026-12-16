@@ -25,16 +25,7 @@ Author: Hans Bihs
 
 intfield::intfield(lexer *p)
 {
-	p->Iarray(feld,p->knox+2*xma,p->knoy+2*yma,p->knoz+2*zma);
-
-	dx=xma;
-	dy=yma;
-	dz=zma;
+    nj = size_t(p->knoy+2*yma);
+    nk = size_t(p->knoz+2*zma);
+    feld.assign(size_t(p->knox+2*xma)*nj*nk, 0);
 }
-
-int& intfield::operator()(int ii, int jj, int kk)
-{
-	return feld[ii+dx][jj+dy][kk+dz];
-}
-
-

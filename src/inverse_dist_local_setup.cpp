@@ -20,87 +20,67 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 Author: Hans Bihs
 --------------------------------------------------------------------*/
 
-#include"inverse_dist_local.h"
-#include"dive.h"
-#include"lexer.h"
+#include "inverse_dist_local.h"
+#include "dive.h"
+#include "lexer.h"
+#include <algorithm>
+#include <cmath>
 
 void inverse_dist_local::setup(lexer *p, dive *a, double *Fx, double *Fy, double *Fz, double *XC, double *YC, int kx, int ky)
 {
-     
-    xmin=+1.0e19;
-    ymin=+1.0e19;
-    zmin=+1.0e19;
+    int ic,jc;
 
-    xmax=-1.0e19;
-    ymax=-1.0e19;
-    zmax=-1.0e19;
-
-    for(n=0;n<p->Np;++n)
-    {
-    xmax=MAX(xmax,Fx[n]);
-    xmin=MIN(xmin,Fx[n]);
-    ymax=MAX(ymax,Fy[n]);
-    ymin=MIN(ymin,Fy[n]);
-    zmax=MAX(zmax,Fz[n]);
-    zmin=MIN(zmin,Fz[n]);
-    }
-            
-    // Grid
-    dd = 3;
-    
+    // Grid of bins
     Nx = kx + 2*dd+1;
     Ny = ky + 2*dd+1;
 
-    p->Iarray(ptnum,Nx,Ny);
-    
-    for(r=0;r<Nx;++r)
-    for(s=0;s<Ny;++s)
-    ptnum[r][s]=0;
+    const size_t nbin = size_t(Nx)*size_t(Ny);
 
-    for(n=0;n<p->Np;++n)
-    {
-    ic = p->poscgen_i(Fx[n],XC,kx);
-    jc = p->poscgen_j(Fy[n],YC,ky);
-    
-    ICFLAG
-    ++ptnum[ic+dd][jc+dd];
-    }
-    
-    
-    p->Iarray(ptid,Nx,Ny, ptnum);
-    
-    for(r=0;r<Nx;++r)
-    for(s=0;s<Ny;++s)
-    ptnum[r][s]=0;
-    
-    for(r=0;r<Nx;++r)
-    for(s=0;s<Ny;++s)
-    for(t=0;t<ptnum[r][s];++t)
-    ptid[r][s][t]=-1;
+    // bin of every point (-1: outside)
+    std::vector<int> bin(p->Np,-1);
+    binstart.assign(nbin+1,0);
 
-    
-    for(n=0;n<p->Np;++n)
+    for(int n=0;n<p->Np;++n)
     {
-    ic = p->poscgen_i(Fx[n],XC,kx);
-    jc = p->poscgen_j(Fy[n],YC,ky);
+        ic = p->poscgen_i(Fx[n],XC,kx);
+        jc = p->poscgen_j(Fy[n],YC,ky);
 
-    ICFLAG
+        ICFLAG
+        {
+            bin[n] = (ic+dd)*Ny + (jc+dd);
+            ++binstart[bin[n]+1];
+        }
+    }
+
+    for(size_t b=0;b<nbin;++b)
+    binstart[b+1] += binstart[b];
+
+    // points sorted by bin, stable
+    const int npt = binstart[nbin];
+    bx.resize(npt);
+    by.resize(npt);
+    bz.resize(npt);
+
+    std::vector<int> pos(binstart.begin(),binstart.end()-1);
+
+    for(int n=0;n<p->Np;++n)
+    if(bin[n]>=0)
     {
-    ptid[ic+dd][jc+dd][ptnum[ic+dd][jc+dd]]=n;
-    ++ptnum[ic+dd][jc+dd];
+        const int q = pos[bin[n]]++;
+        bx[q] = Fx[n];
+        by[q] = Fy[n];
+        bz[q] = Fz[n];
     }
-    }
-    
-    
-    // Radius
-    Dmax=sqrt(pow(p->xmax-p->xmin,2.0)+pow(p->ymax-p->ymin,2.0));
-    R = 0.25*Dmax*sqrt(p->G18/p->Np);
-    
-    dij = MAX(int(R/(p->DXM)),p->G17);
-    
-    dij=p->G17;
-    
-    cout<<"IDW local "<<" Nx: "<<Nx<<" Ny: "<<Ny<<" R: "<<R<<" dij: "<<dij<<endl;
+
+    // summed-area table of point counts
+    sat.assign(size_t(Nx+1)*(Ny+1),0);
+
+    for(int r=0;r<Nx;++r)
+    for(int s=0;s<Ny;++s)
+    sat[size_t(r+1)*(Ny+1)+s+1] = (binstart[size_t(r)*Ny+s+1]-binstart[size_t(r)*Ny+s])
+                                + sat[size_t(r)*(Ny+1)+s+1] + sat[size_t(r+1)*(Ny+1)+s] - sat[size_t(r)*(Ny+1)+s];
+
+    dij = p->G17;
+
+    cout<<"IDW local "<<" Nx: "<<Nx<<" Ny: "<<Ny<<" dij: "<<dij<<endl;
 }
-
-

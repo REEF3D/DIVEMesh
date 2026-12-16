@@ -23,24 +23,26 @@ Author: Hans Bihs
 #ifndef INTFIELD1D_H_
 #define INTFIELD1D_H_
 
-#include<iostream>
 #include"increment.h"
+#include<vector>
 
 class lexer;
-
-using namespace std;
 
 class intfield1d : public increment
 {
 public:
+    intfield1d(lexer*);
+    intfield1d(const intfield1d&) = delete;
+    intfield1d& operator=(const intfield1d&) = delete;
 
-	intfield1d(lexer *p);
-	int& operator()(int);
+    inline int& operator()(int ii)
+    {
+        return feld[(size_t)(ii+xma)];
+    };
 
 private:
-	int *feld;
-	int dx;
+    // contiguous storage, index (i,j,k) -> ((i+xma)*nj + j+yma)*nk + k+zma
+    std::vector<int> feld;
 };
 
 #endif
-

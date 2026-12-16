@@ -26,171 +26,156 @@ Author: Hans Bihs
 
 void geometry::ray_cast_io_zcorr(lexer* p, dive* a, int ts, int te, intfield &flag, field &dist)
 {
-	double ys,ye,zs,ze;
-	double Px,Py,Pz;
-	double Qx,Qy,Qz;
-	double Rx,Ry,Rz;
-	double Ax,Ay,Az;
-	double Bx,By,Bz;
-	double Cx,Cy,Cz;
-	double PQx,PQy,PQz;
-	double PAx,PAy,PAz;
-	double PBx,PBy,PBz;
-	double PCx,PCy,PCz;
-	double Mx,My,Mz;
-	int js,je,ks,ke;
+    double ys,ye;
+    double Px,Py,Pz;
+    double Qx,Qy,Qz;
+    double Rz;
+    double Ax,Ay,Az;
+    double Bx,By,Bz;
+    double Cx,Cy,Cz;
+    double PQx,PQy,PQz;
+    double Mx,My,Mz;
+    int js,je;
     int ie,is;
-	double u,v,w;
-	double denom;
+    double u,v,w;
+    double denom;
     double psi = 1.0e-8*p->DXM;
+    // the two offsets of the ray differ (irrational ratio): with equal offsets the ray stayed on a triangle
+    // edge at 45 deg to the grid (the diagonal of a wedge face) and missed both triangles
+    double psi2 = 0.7548776662*psi;
 
 
     MALOOP
-	{
-	cutl(i,j,k)=0;
-	cutr(i,j,k)=0;
-	}
-
-	for(n=ts; n<te; ++n)
-	{
-	Ax = p->tri_x[n][0];
-	Ay = p->tri_y[n][0];
-	Az = p->tri_z[n][0];
-
-	Bx = p->tri_x[n][1];
-	By = p->tri_y[n][1];
-	Bz = p->tri_z[n][1];
-
-	Cx = p->tri_x[n][2];
-	Cy = p->tri_y[n][2];
-	Cz = p->tri_z[n][2];
-
-	xs = MIN3(Ax,Bx,Cx);
-	xe = MAX3(Ax,Bx,Cx);
-
-	ys = MIN3(Ay,By,Cy);
-	ye = MAX3(Ay,By,Cy);
-
-	is = p->posc_i(xs);
-	ie = p->posc_i(xe);
-
-	js = p->posc_j(ys);
-	je = p->posc_j(ye);
-
-    xs = MIN3(Ax,Bx,Cx) - epsi*p->DXP[is + marge];
-	xe = MAX3(Ax,Bx,Cx) + epsi*p->DXP[ie + marge];
-
-	ys = MIN3(Ay,By,Cy) - epsi*p->DYP[js + marge];
-	ye = MAX3(Ay,By,Cy) + epsi*p->DYP[je + marge];
-
-	is = p->posc_i(xs);
-	ie = p->posc_i(xe);
-
-	js = p->posc_j(ys);
-	je = p->posc_j(ye);
-
-
-	is = MAX(is,0);
-	ie = MIN(ie,p->knox);
-
-	js = MAX(js,0);
-	je = MIN(je,p->knoy);
-
-
-		for(i=is;i<ie;i++)
-		for(j=js;j<je;j++)
-		{
-		Px = p->XP[IP]+psi;
-		Py = p->YP[JP]+psi;
-		Pz = p->zmin-10.0*p->DXM ;
-
-		Qx = p->XP[IP]+psi;
-		Qy = p->YP[JP]+psi;
-		Qz = p->zmax+10.0*p->DXM ;
-
-
-		PQx = Qx-Px;
-		PQy = Qy-Py;
-		PQz = Qz-Pz;
-
-		PAx = Ax-Px;
-		PAy = Ay-Py;
-		PAz = Az-Pz;
-
-		PBx = Bx-Px;
-		PBy = By-Py;
-		PBz = Bz-Pz;
-
-		PCx = Cx-Px;
-		PCy = Cy-Py;
-		PCz = Cz-Pz;
-
-		// uvw
-		Mx = PQy*Pz - PQz*Py;
-		My = PQz*Px - PQx*Pz;
-		Mz = PQx*Py - PQy*Px;
-
-
-		u = PQx*(Cy*Bz - Cz*By) + PQy*(Cz*Bx - Cx*Bz) + PQz*(Cx*By - Cy*Bx)
-		  + Mx*(Cx-Bx) + My*(Cy-By) + Mz*(Cz-Bz);
-
-		v = PQx*(Ay*Cz - Az*Cy) + PQy*(Az*Cx - Ax*Cz) + PQz*(Ax*Cy - Ay*Cx)
-		  + Mx*(Ax-Cx) + My*(Ay-Cy) + Mz*(Az-Cz);
-
-		w = PQx*(By*Az - Bz*Ay) + PQy*(Bz*Ax - Bx*Az) + PQz*(Bx*Ay - By*Ax)
-		  + Mx*(Bx-Ax) + My*(By-Ay) + Mz*(Bz-Az);
-
-
-		int check=1;
-		if(fabs(u)<=1.0e-20 && fabs(v)<=1.0e-20 && fabs(w)<=1.0e-20)
-		check = 0;
-
-			if(((u>1.0e-20 && v>1.0e-20 && w>1.0e-20) || (u<-1.0e-20 && v<-1.0e-20 && w<-1.0e-20)) && check==1)
-			{
-			denom = 1.0/(u+v+w);
-
-            //cout<<"u: "<<u<<" v: "<<v<<" w: "<<w<<" denom: "<<denom<<endl;
-			u *= denom;
-			v *= denom;
-			w *= denom;
-
-			Rx = u*Ax + v*Bx + w*Cx;
-			Ry = u*Ay + v*By + w*Cy;
-			Rz = u*Az + v*Bz + w*Cz;
-
-
-				for(k=0;k<=a->knoz;++k)
-				{
-				if(p->ZP[KP]<Rz)
-				cutr(i,j,k) += 1;
-
-				if(p->ZP[KP]>=Rz)
-				cutl(i,j,k) += 1;
-				}
-			}
-		}
-	}
-
-	if(p->S18==1)
-	LOOP
-	if((cutl(i,j,k)+1)%2==0  && (cutr(i,j,k)+1)%2==0)
     {
-	flag(i,j,k)=-1;
+        cutl(i,j,k)=0;
+        cutr(i,j,k)=0;
     }
 
-    if(p->S18==2)
-	LOOP
-	if((cutl(i,j,k))%2==0  && (cutr(i,j,k))%2==0)
+    for(n=ts; n<te; ++n)
     {
-	flag(i,j,k)=-1;
+        Ax = p->tri_x[n][0];
+        Ay = p->tri_y[n][0];
+        Az = p->tri_z[n][0];
+
+        Bx = p->tri_x[n][1];
+        By = p->tri_y[n][1];
+        Bz = p->tri_z[n][1];
+
+        Cx = p->tri_x[n][2];
+        Cy = p->tri_y[n][2];
+        Cz = p->tri_z[n][2];
+
+        xs = MIN3(Ax,Bx,Cx);
+        xe = MAX3(Ax,Bx,Cx);
+
+        ys = MIN3(Ay,By,Cy);
+        ye = MAX3(Ay,By,Cy);
+
+        is = p->posc_i(xs);
+        ie = p->posc_i(xe);
+
+        js = p->posc_j(ys);
+        je = p->posc_j(ye);
+
+        xs = MIN3(Ax,Bx,Cx) - epsi*p->DXP[is + marge];
+        xe = MAX3(Ax,Bx,Cx) + epsi*p->DXP[ie + marge];
+
+        ys = MIN3(Ay,By,Cy) - epsi*p->DYP[js + marge];
+        ye = MAX3(Ay,By,Cy) + epsi*p->DYP[je + marge];
+
+        is = p->posc_i(xs);
+        ie = p->posc_i(xe);
+
+        js = p->posc_j(ys);
+        je = p->posc_j(ye);
+
+
+        is = MAX(is,0);
+        ie = MIN(ie,p->knox);
+
+        js = MAX(js,0);
+        je = MIN(je,p->knoy);
+
+
+        for(i=is;i<ie;i++)
+        for(j=js;j<je;j++)
+        {
+        Px = p->XP[IP]+psi;
+            Py = p->YP[JP]+psi2;
+            Pz = p->zmin-10.0*p->DXM ;
+
+            Qx = p->XP[IP]+psi;
+            Qy = p->YP[JP]+psi2;
+            Qz = p->zmax+10.0*p->DXM ;
+
+
+            PQx = Qx-Px;
+            PQy = Qy-Py;
+            PQz = Qz-Pz;
+
+            // uvw
+            Mx = PQy*Pz - PQz*Py;
+            My = PQz*Px - PQx*Pz;
+            Mz = PQx*Py - PQy*Px;
+
+
+            u = PQx*(Cy*Bz - Cz*By) + PQy*(Cz*Bx - Cx*Bz) + PQz*(Cx*By - Cy*Bx)
+            + Mx*(Cx-Bx) + My*(Cy-By) + Mz*(Cz-Bz);
+
+            v = PQx*(Ay*Cz - Az*Cy) + PQy*(Az*Cx - Ax*Cz) + PQz*(Ax*Cy - Ay*Cx)
+            + Mx*(Ax-Cx) + My*(Ay-Cy) + Mz*(Az-Cz);
+
+            w = PQx*(By*Az - Bz*Ay) + PQy*(Bz*Ax - Bx*Az) + PQz*(Bx*Ay - By*Ax)
+            + Mx*(Bx-Ax) + My*(By-Ay) + Mz*(Bz-Az);
+
+
+            int check=1;
+            if(fabs(u)<=1.0e-20 && fabs(v)<=1.0e-20 && fabs(w)<=1.0e-20)
+            check = 0;
+
+            if(((u>1.0e-20 && v>1.0e-20 && w>1.0e-20) || (u<-1.0e-20 && v<-1.0e-20 && w<-1.0e-20)) && check==1)
+            {
+                denom = 1.0/(u+v+w);
+
+                u *= denom;
+                v *= denom;
+                w *= denom;
+
+                Rz = u*Az + v*Bz + w*Cz;
+
+
+                for(k=0;k<=a->knoz;++k)
+                {
+                    if(p->ZP[KP]>=Rz)
+                    cutl(i,j,k) += 1;
+                    else
+                    cutr(i,j,k) += 1;
+                }
+            }
+        }
     }
 
-	count=0;
-	LOOP
-	if(flag(i,j,k)>0)
-	++count;
+    if(p->S18==1)
+    {
+        LOOP
+        if((cutl(i,j,k)+1)%2==0  && (cutr(i,j,k)+1)%2==0)
+        {
+            flag(i,j,k)=-1;
+        }
+    }
+    else if(p->S18==2)
+    {
+        LOOP
+        if((cutl(i,j,k))%2==0  && (cutr(i,j,k))%2==0)
+        {
+        flag(i,j,k)=-1;
+        }
+}
 
+    count=0;
+    LOOP
+    if(flag(i,j,k)>0)
+    ++count;
 
-	cout<<"Number of active cells after geometry_z: "<<count<<endl;
-
+    cout<<"Number of active cells after geometry_z: "<<count<<endl;
 }

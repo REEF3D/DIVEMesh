@@ -24,45 +24,27 @@ Author: Hans Bihs
 #define COORDINATES_H_
 
 #include"increment.h"
-#include"intfield.h"
 
 class lexer;
-class dive;
-class field;
-class field2d;
-
-using namespace std;
 
 class coordinates : public increment
 {
 public:
     coordinates(lexer*);
-	virtual ~coordinates();
-    
+    virtual ~coordinates() = default;
+
     // world to model
     void XYin(double&,double&);
     double Xin(double,double);
     double Yin(double,double);
-    
+
     // model to world
     void XYout(double&,double&);
     double Xout(double,double);
     double Yout(double,double);
-    
+
 private:
     lexer *p;
-    
-    double pos;
-    
-    int stop,count;
-    int ii,jj,kk;
-    
-    int is,ie,iloc;
-    int js,je,jloc;
-    int ks,ke,kloc;
-    
-    double Xtemp,Ytemp;
-
 };
 
 #endif

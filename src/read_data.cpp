@@ -24,29 +24,28 @@ Author: Hans Bihs
 
 void lexer::read_data()
 {
-	int countD10=0;
-	int count=0;
-	double val1,val2,val3;
-// read geodat
-	if(D10>0)
-	{
+    int countD10=0;
+    int count=0;
+    double val1,val2,val3;
+    // read geodat
+    if(D10>0)
+    {
         double val;
         char cval;
         ifstream dataset("gmdataset.dat", ios_base::in);
 
-        while(!dataset.eof())
+        while(true)
         {
-			
-        if(D19==0)
-        dataset>>val>>val>>val;
+            if(D19==1)
+            dataset>>cval;
 
-        if(D19==1)
-        dataset>>cval>>val>>val>>val;
-		
-		if(count%D13==0)
-        ++countD10;
-		
-		++count;
+            if(!(dataset>>val>>val>>val))
+            break;
+
+            if(count%D13==0)
+            ++countD10;
+
+            ++count;
         }
         D10=countD10;
         cout<<"DATA INTERPOLATION  "<<D10<<endl;
@@ -58,31 +57,29 @@ void lexer::read_data()
 
 
         dataset.open("gmdataset.dat", ios_base::in);
-		
-		count=0;
+
+        count=0;
         countD10=0;
-        while(!dataset.eof())
+        while(countD10<D10)
         {
-			if(D19==0)
-			dataset>>val1>>val2>>val3;
+            if(D19==1)
+            dataset>>cval;
 
-			if(D19==1)
-			dataset>>cval>>val1>>val2>>val3;
+            if(!(dataset>>val1>>val2>>val3))
+            break;
 
-			if(count%D13==0)
-			{
-			D10_x[countD10]=val1;
-			D10_y[countD10]=val2;
-			D10_dataset[countD10]=val3;
+            if(count%D13==0)
+            {
+                D10_x[countD10]=val1;
+                D10_y[countD10]=val2;
+                D10_dataset[countD10]=val3;
 
-			++countD10;
-			}
-			
-		++count;
+                ++countD10;
+            }
+
+            ++count;
         }
 
         dataset.close();
-
-        
-	}
+    }
 }
