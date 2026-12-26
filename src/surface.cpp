@@ -76,8 +76,14 @@ void surface::mem_alloc(lexer* p, dive* a)
     mem_alloc_plate(p,a);
 
     cout<<"surfnum: "<<surfnum<<"  surfnum_solid: "<<a->surfcount_solid<<endl;
+    
+    if(surfnum+a->surfcount_solid>2147483647LL)
+    {
+        cout<<endl<<"!!! "<<surfnum+a->surfcount_solid<<" boundary surfaces: more than the int counters of the grid files hold (2147483647) !!!"<<endl<<endl;
+        exit(1);
+    }
 
-    a->Iarray(a->surf,surfnum+a->surfcount_solid,5);
+    a->surf.allocate(size_t(surfnum)+size_t(a->surfcount_solid),5);
 }
 
 void surface::makesurf(lexer* p, dive* a)

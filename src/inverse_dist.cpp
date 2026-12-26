@@ -39,7 +39,7 @@ void inverse_dist::start(lexer *p, dive *a, int numpt, double *Fx, double *Fy, d
     int counter=0;
 
     int progress_output_interval = 1000;
-    if(p->knox*p->knoy*p->knoz>1000000)
+    if((long long)p->knox*p->knoy*p->knoz>1000000)
     progress_output_interval = 100000;
 
     #pragma omp parallel for collapse(2) schedule(dynamic)

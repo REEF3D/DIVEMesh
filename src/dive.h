@@ -57,7 +57,8 @@ public:
     int knox,knoy,knoz;
     int maxknox;
     int incount,utcount,fsfcount,bedcount,surfcount,surfcount_solid,surfnum_solid;
-    int **surf,**surf_solid;
+    int_table surf;            // boundary surfaces i j k side group: one block (1.7e9 rows for 14500 x 59500 columns)
+    int **surf_solid;
     int *in,*ut,*fsf,*bed,*wall;                                // surface counter
     int *subknox,*subknoy,*subknoz;
     int i_dir,j_dir,k_dir;

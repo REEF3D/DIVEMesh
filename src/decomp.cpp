@@ -221,12 +221,13 @@ void decomp::knoxcalc(lexer* p, dive*a)
 
 void decomp::mem_alloc(lexer *p, dive *a)
 {
-    int xsurf,ysurf,zsurf,maxsurf;
+    // size_t: 3*knox*knoy*mz is above INT_MAX for large grids (14500 x 59500 columns: 2.6e9)
+    size_t xsurf,ysurf,zsurf,maxsurf;
     int xco,yco,zco;
 
-    xsurf = 3*p->knoy*p->knoz*(a->mx);
-    ysurf = 3*p->knox*p->knoz*(a->my);
-    zsurf = 3*p->knox*p->knoy*(a->mz);
+    xsurf = size_t(3)*size_t(p->knoy)*size_t(p->knoz)*size_t(a->mx);
+    ysurf = size_t(3)*size_t(p->knox)*size_t(p->knoz)*size_t(a->my);
+    zsurf = size_t(3)*size_t(p->knox)*size_t(p->knoy)*size_t(a->mz);
 
     maxsurf=0;
     maxsurf=MAX(xsurf,ysurf);

@@ -40,7 +40,7 @@ void inverse_dist_local::start(lexer *p, dive *a, int numpt, double *Fx, double 
     setup(p,a,Fx,Fy,Fz,XC,YC,kx,ky);
 
     int progress_output_interval = 1000;
-    if(p->knox*p->knoy*p->knoz>1000000)
+    if((long long)p->knox*p->knoy*p->knoz>1000000)
     progress_output_interval = 100000;
 
     double smooth_length = p->G34*p->DXYM;

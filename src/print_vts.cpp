@@ -42,6 +42,13 @@ void print_vts::start(lexer* p, dive* a)
 {
     // number of grid points written by TPLOOP
     const size_t pointnum = size_t(p->knox+1)*size_t(p->knoy+1)*size_t(p->knoz+1);
+    
+    // the block sizes of the appended data are int: above 2^31 bytes the file would be corrupt (and huge)
+    if(sizeof(float)*pointnum*3 > size_t(2147483647))
+    {
+        cout<<"grid preview DIVEMesh_grid-preview.vts skipped: "<<pointnum<<" points, too large for a VTS file"<<endl;
+        return;
+    }
 
     size_t offset[10];
     size_t n = 0;

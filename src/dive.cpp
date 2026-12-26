@@ -138,7 +138,7 @@ dive::dive(lexer* p) : flag(p),
     }
 
 //ibm
-    maxsurf =int((knox*knoy + knox*knoz + knoy*knoz));
+    maxsurf =int(((long long)knox*knoy + (long long)knox*knoz + (long long)knoy*knoz));
 
 
     i_dir=j_dir=k_dir=0;

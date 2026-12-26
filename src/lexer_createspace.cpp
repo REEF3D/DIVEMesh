@@ -194,8 +194,8 @@ void lexer::createspace()
     cout<<"xmin: "<<xmin<<" ymin: "<<ymin<<" zmin: "<<zmin<<endl;
     cout<<"xmax: "<<xmax<<" ymax: "<<ymax<<" zmax: "<<zmax<<endl;
     cout<<"knox: "<<knox<<" knoy: "<<knoy<<" knoz: "<<knoz<<endl;
-    cout<<"base_cellnum3D: "<<knox*knoy*knoz<<endl;
-    cout<<"base_cellnum2D: "<<knox*knoy<<endl;
+    cout<<"base_cellnum3D: "<<(long long)knox*knoy*knoz<<endl;
+    cout<<"base_cellnum2D: "<<(long long)knox*knoy<<endl;
 
     cout<<"field: "<<(knox+2*xma)*(knoy+2*yma)*(knoz+2*zma)<<endl;
     cout<<"slice: "<<(knox+2*xma)*(knoy+2*yma)<<endl<<endl;
