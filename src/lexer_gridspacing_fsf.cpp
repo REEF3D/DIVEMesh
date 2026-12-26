@@ -331,29 +331,10 @@ void lexer::gridspacing_fsf()
 
     if(B101==10)
     {
-        char name[100];
-        double val;
-        int count;
-
-        snprintf(name,sizeof(name),"x-spacing.dat");
-
-        // open file------------
-        ifstream file(name, ios_base::in);
-
-        if(!file)
-        {
-            cout<<endl<<("no 'x-spacing.dat' file found")<<endl<<endl;
-        }
-
-        count=0;
-        for (i = 0; i <= knox; i++)
-        {
-            file>>val;
-            XN[count+marge] = xmin + val*xmax;
-            ++count;
-        }
-
-        file.close();
+        vector<double> X;
+        spacing_file("x-spacing.dat",xmin,xmax,X);
+        for(i=0;i<=knox;++i)
+        XN[i+marge] = X[i];
     }
     else if (B101 == 11)
     {
@@ -650,31 +631,10 @@ void lexer::gridspacing_fsf()
     }
     else if(B102==10)
     {
-        char name[100];
-        double val;
-        int count;
-
-        snprintf(name,sizeof(name),"y-spacing.dat");
-
-    // open file------------
-        ifstream file(name, ios_base::in);
-
-        if(!file)
-        {
-            cout<<endl<<("no 'y-spacing.dat' file found")<<endl<<endl;
-
-        }
-
-        count=0;
-        for (j = 0; j <= knoy; j++)
-        {
-            file>>val;
-            YN[count+marge]= ymin + val*ymax;
-            ++count;
-        }
-
-        file.close();
-
+        vector<double> X;
+        spacing_file("y-spacing.dat",ymin,ymax,X);
+        for(j=0;j<=knoy;++j)
+        YN[j+marge] = X[j];
     }
     else if (B102 == 11)
     {
@@ -994,29 +954,10 @@ void lexer::gridspacing_fsf()
     }
     else if(B103==10)
     {
-        char name[100];
-        double val;
-        int count;
-
-        snprintf(name,sizeof(name),"z-spacing.dat");
-
-        // open file------------
-        ifstream file(name, ios_base::in);
-
-        if(!file)
-        {
-            cout<<endl<<("no 'z-spacing.dat' file found")<<endl<<endl;
-        }
-
-        count=0;
-        for (k = 0; k <= knoz; k++)
-        {
-            file>>val;
-            ZN[count+marge]= zmin + val*zmax;
-            ++count;
-        }
-
-        file.close();
+        vector<double> X;
+        spacing_file("z-spacing.dat",zmin,zmax,X);
+        for(k=0;k<=knoz;++k)
+        ZN[k+marge] = X[k];
     }
     else if (B103 == 11)
     {

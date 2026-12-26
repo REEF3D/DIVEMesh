@@ -66,6 +66,7 @@ public:
 
     double cellBasedSpacing(const double&, const double&, const double&, const double&, const double&, const double&, const double&);
     void cellBasedSpacing(const double&, const double&, const double&, const double&, const double&, const double&, const double&, int&);
+    void spacing_file(const char*, double, double, std::vector<double>&);
 
     void gridspacing_print();
 

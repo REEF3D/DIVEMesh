@@ -24,6 +24,52 @@ Author: Hans Bihs
 #include<iomanip>
 #include<cmath>
 
+// B 101, 102, 103 10: the cell faces from x-, y- or z-spacing.dat, one number per face from the lower to the upper end of
+// the domain. The first face lies at xmin, the last one at xmax and the others in proportion, so the file may hold shares of
+// the length (0 .. 1), distances or coordinates.
+// It was xmin + val*xmax, right for xmin = 0 only: the domain -52 .. 440 ended at 388. Files that make up for this,
+// (x - xmin)/xmax, give the same grid as before.
+void lexer::spacing_file(const char *name, double a, double b, vector<double> &X)
+{
+    ifstream file(name, ios_base::in);
+
+    if(!file)
+    {
+        cout<<endl<<"!!! "<<name<<" not found in the case folder (B 101, 102, 103 10) !!!"<<endl<<endl;
+        exit(1);
+    }
+
+    X.clear();
+    double val;
+    while(file>>val)
+    X.push_back(val);
+
+    if(!file.eof())
+    {
+        cout<<endl<<"!!! "<<name<<": no number after row "<<X.size()<<" !!!"<<endl<<endl;
+        exit(1);
+    }
+
+    if(X.size()<2)
+    {
+        cout<<endl<<"!!! "<<name<<": at least two cell faces are needed !!!"<<endl<<endl;
+        exit(1);
+    }
+
+    const double x0 = X.front(), l = X.back() - X.front();
+
+    // (x - xmin)/xmax with xmax < 0 falls from row to row
+    for(size_t n=1; n<X.size(); ++n)
+    if((X[n]-X[n-1])*l<=0.0)
+    {
+        cout<<endl<<"!!! "<<name<<": the cell faces are not in order at row "<<n+1<<" ("<<X[n-1]<<", "<<X[n]<<") !!!"<<endl<<endl;
+        exit(1);
+    }
+
+    for(double &x : X)
+    x = a + ((x-x0)/l)*(b-a);
+}
+
 void lexer::createspace()
 {
     if(B2==0)
@@ -49,36 +95,9 @@ void lexer::createspace()
     }
     else if(B101==10)
     {
-        char name[100];
-        int count;
-        double val,val0;
-
-        snprintf(name,sizeof(name),"x-spacing.dat");
-
-        // open file------------
-        ifstream file(name, ios_base::in);
-
-        if(!file)
-        {
-            cout<<endl<<("no 'x-spacing.dat' file found")<<endl<<endl;
-        }
-
-        val=0.0;
-        val0=0.0;
-        count=0;
-        while(!file.eof())
-        {
-            val0=val;
-            file>>val;
-            ++count;
-        }
-
-        file.close();
-
-        knox=count-1;
-
-        if(val0==val)
-        knox--;
+        vector<double> X;
+        spacing_file("x-spacing.dat",xmin,xmax,X);
+        knox=int(X.size())-1;
     }
     else if (B101 == 11)
     {
@@ -95,36 +114,9 @@ void lexer::createspace()
     }
     else if(B102==10)
     {
-        char name[100];
-        int count;
-        double val,val0;
-
-        snprintf(name,sizeof(name),"y-spacing.dat");
-
-        // open file------------
-        ifstream file(name, ios_base::in);
-
-        if(!file)
-        {
-            cout<<endl<<("no 'y-spacing.dat' file found")<<endl<<endl;
-        }
-
-        val=0.0;
-        val0=0.0;
-        count=0;
-        while(!file.eof())
-        {
-            val0=val;
-            file>>val;
-            ++count;
-        }
-
-        file.close();
-
-        knoy=count-1;
-
-        if(val0==val)
-        knoy--;
+        vector<double> X;
+        spacing_file("y-spacing.dat",ymin,ymax,X);
+        knoy=int(X.size())-1;
     }
     else if (B102 == 11)
     {
@@ -141,37 +133,9 @@ void lexer::createspace()
     }
     else if(B103==10)
     {
-        char name[100];
-        int count;
-        double val,val0;
-
-
-        snprintf(name,sizeof(name),"z-spacing.dat");
-
-        // open file------------
-        ifstream file(name, ios_base::in);
-
-        if(!file)
-        {
-            cout<<endl<<("no 'z-spacing.dat' file found")<<endl<<endl;
-        }
-
-        val=0.0;
-        val0=0.0;
-        count=0;
-        while(!file.eof())
-        {
-        val0=val;
-        file>>val;
-        ++count;
-        }
-
-        file.close();
-
-        knoz=count-1;
-
-        if(val0==val)
-        knoz--;
+        vector<double> X;
+        spacing_file("z-spacing.dat",zmin,zmax,X);
+        knoz=int(X.size())-1;
     }
     else if (B103 == 11)
     {
