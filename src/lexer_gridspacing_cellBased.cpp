@@ -34,6 +34,9 @@ double lexer::cellBasedSpacing(const double& coord_start, const double& coord_en
     return nKnot;
 }
 
+// Focus zone of delta_focus_aim around focus_point with cells of minDx, from its ends to the ends of the domain cells that
+// grow by cellRatio up to maxDx. The zone ends at the domain at the latest: where it reaches the end there are no growing
+// cells on that side
 void lexer::cellBasedSpacing(const double& coord_start, const double& coord_end, const double& focus_point,
                              const double& delta_focus_aim, const double& minDx, const double& maxDx, const double& cellRatio,
                              int& cellIndex)
@@ -44,159 +47,126 @@ void lexer::cellBasedSpacing(const double& coord_start, const double& coord_end,
     double z_3 = focus_point + delta_focus/2;
     double z_4 = coord_end;
 
+    z_2 = MIN(MAX(z_2,z_1),z_4);
+    z_3 = MIN(MAX(z_3,z_1),z_4);
 
-    // Check mesh
-    double dz = minDx;
     vector<double> CN;
-    CN.push_back(z_2);
+    double dz;
 
-    int index = 1;
-    for (int i = 1; i < 10000; i++)
+    // the growing cells from the last node on to the end of the domain, s: -1 downwards, 1 upwards
+    auto grow = [&](double end, double s)
     {
-        dz = cellRatio*dz;
-        if (dz > maxDx)
+        dz = minDx;
+        for (int i = 1; i < 10000 && s*CN.back() < s*end; i++)
         {
-            dz = maxDx;
+            dz = cellRatio*dz;
+            if (dz > maxDx)
+            {
+                dz = maxDx;
+            }
+
+            CN.push_back(CN.back() + s*dz);
+
+            if (s*CN.back() > s*end)
+            {
+                CN.back() = end;
+                break;
+            }
+        }
+    };
+
+    // the cells of the focus zone, from the last node on to z_3
+    auto focus = [&]()
+    {
+        delta_focus = z_3 - z_2;
+
+        if (delta_focus <= 0.0)
+        return;
+
+        double nKnot = MAX(round(delta_focus/minDx),1.0);
+        dz = delta_focus/nKnot;
+
+        for (int i = 0; i < nKnot-1; i++)
+        {
+            CN.push_back(CN.back() + dz);
         }
 
-        CN.push_back(CN[index - 1] - dz);
-        index++;
+        CN.push_back(z_3);
+    };
 
-        if (CN.back() < z_1)
-        {
-            CN.back() = z_1;
-            break;
-        }
-    }
+
+    // Check mesh: a small cell at an end of the domain moves the end of the focus zone
+
+    CN.push_back(z_2);
+    grow(z_1,-1.0);
     reverse(CN.begin(), CN.end());
 
-    if ((CN[2] - CN[1])/(CN[1] - CN[0]) > cellRatio)
+    if (CN.size() > 1)
     {
-        z_2 = focus_point - delta_focus/2 - (CN[1] - CN[0]);
-    }
+        double next = CN.size() > 2 ? CN[2] - CN[1] : minDx;
 
-    delta_focus = z_3 - z_2;
-    double nKnot = round(delta_focus/minDx);
-    dz = delta_focus/nKnot;
-
-    for (int i = 0; i < nKnot-1; i++)
-    {
-        CN.push_back(CN[index - 1] + dz);
-        index++;
-    }
-
-    dz = minDx;
-    CN.push_back(z_3);
-    index++;
-
-    for (int i = 1; i < 10000; i++)
-    {
-        dz = cellRatio*dz;
-        if (dz > maxDx)
+        if (next/(CN[1] - CN[0]) > cellRatio)
         {
-            dz = maxDx;
-        }
-
-        CN.push_back(CN[index - 1] + dz);
-        index++;
-
-        if (CN.back() > z_4)
-        {
-            CN.back() = z_4;
-            break;
+            z_2 = z_2 - (CN[1] - CN[0]);
         }
     }
 
-    int size = CN.size();
+    focus();
 
-    if ((CN[size-2] - CN[size-3])/(CN[size-1] - CN[size-2]) > cellRatio)
+    if (CN.back() < z_4)
     {
-        z_3 = focus_point + delta_focus/2 + fabs(CN.back() - CN[size-2])/2.0;
+        grow(z_4,1.0);
+        int size = CN.size();
+        double last = CN[size-1] - CN[size-2];
+        double next = size > 2 ? CN[size-2] - CN[size-3] : minDx;
+
+        if (next/last > cellRatio)
+        {
+            z_3 = MIN(focus_point + delta_focus/2 + fabs(last)/2.0, z_4);
+        }
     }
 
 
     // Generate mesh
 
     CN.clear();
-    dz = minDx;
     CN.push_back(z_2);
-    index = 1;
-
-    for (int i = 1; i < 10000; i++)
-    {
-        dz = cellRatio*dz;
-        if (dz > maxDx)
-        {
-            dz = maxDx;
-        }
-
-        CN.push_back(CN[index - 1] - dz);
-        index++;
-
-        if (CN.back() < z_1)
-        {
-            CN.back() = z_1;
-            break;
-        }
-    }
+    grow(z_1,-1.0);
     reverse(CN.begin(), CN.end());
 
-    delta_focus = z_3 - z_2;
-    nKnot = round(delta_focus/minDx);
-    dz = delta_focus/nKnot;
+    focus();
 
-    for (int i = 0; i < nKnot-1; i++)
-    {
-        CN.push_back(CN[index - 1] + dz);
-        index++;
-    }
-
-    dz = minDx;
-    CN.push_back(z_3);
-    index++;
-
-    for (int i = 1; i < 10000; i++)
-    {
-        dz = cellRatio*dz;
-        if (dz > maxDx)
-        {
-            dz = maxDx;
-        }
-
-        CN.push_back(CN[index - 1] + dz);
-        index++;
-
-        if (CN.back() > z_4)
-        {
-            CN.back() = z_4;
-            break;
-        }
-    }
+    bool grown = CN.back() < z_4;
+    grow(z_4,1.0);
 
     // Correction
 
-    if ((CN[1] - CN[0]) < 1e-3)
+    const double small = MIN(1e-3,0.5*minDx);
+    int size = CN.size();
+
+    if (z_2 > z_1 && size > 2 && (CN[1] - CN[0]) < small)
     {
-        vector<double>::iterator it_;
-        it_ = CN.begin();
-        CN.erase(it_);
+        CN.erase(CN.begin());
         CN[0] = z_1;
     }
 
     size = CN.size();
 
-    if (((CN[size-1]-CN[size-2]) < 1e-3) || ( (CN[size-1]-CN[size-2])/(CN[size-2]-CN[size-3]) < 0.3 ))
+    if (grown && size > 2)
     {
-        CN.pop_back();
-        CN.back() = z_4;
-    }
-    else if ( (CN[size-1]-CN[size-2])/(CN[size-2]-CN[size-3]) < 0.7 )
-    {
-        double d = (CN.back()-CN[size-3])/2.0;
-        CN.pop_back();
-        CN.pop_back();
-        CN.push_back(CN.back() + d);
-        CN.push_back(z_4);
+        if (((CN[size-1]-CN[size-2]) < small) || ( (CN[size-1]-CN[size-2])/(CN[size-2]-CN[size-3]) < 0.3 ))
+        {
+            CN.pop_back();
+            CN.back() = z_4;
+        }
+        else if ( (CN[size-1]-CN[size-2])/(CN[size-2]-CN[size-3]) < 0.7 )
+        {
+            double d = (CN.back()-CN[size-3])/2.0;
+            CN.pop_back();
+            CN.pop_back();
+            CN.push_back(CN.back() + d);
+            CN.push_back(z_4);
+        }
     }
 
 
