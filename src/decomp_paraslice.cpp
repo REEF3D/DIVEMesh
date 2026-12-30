@@ -59,6 +59,37 @@ void decomp::paraslicesurface(lexer* p, dive* a)
             a->paraslice2count++;
         }
     }
+
+    // parallel periodic sides (C 21, C 22 with more than one subdomain in that direction): the columns of the first and
+    // the last row, as periodic_surf for the 3D faces. Without them the fields of a water column (water level, depth)
+    // had a wall there: SFLOW, NHFLOW and FNPF reflected the waves at a periodic side
+    auto open = [&](int i0, int j0, int i1, int j1) {return a->flagslice(i0,j0)>0 && a->flagslice(i1,j1)>0;};
+
+    if(p->C21==2)
+    for(j=0;j<a->knoy;++j)
+    if(open(0,j,p->knox-1,j))
+    {
+        a->paraslice1sf[a->paraslice1count][0]=0;
+        a->paraslice1sf[a->paraslice1count][1]=j;
+        a->paraslice1count++;
+
+        a->paraslice4sf[a->paraslice4count][0]=p->knox-1;
+        a->paraslice4sf[a->paraslice4count][1]=j;
+        a->paraslice4count++;
+    }
+
+    if(p->C22==2)
+    for(i=0;i<a->knox;++i)
+    if(open(i,0,i,p->knoy-1))
+    {
+        a->paraslice3sf[a->paraslice3count][0]=i;
+        a->paraslice3sf[a->paraslice3count][1]=0;
+        a->paraslice3count++;
+
+        a->paraslice2sf[a->paraslice2count][0]=i;
+        a->paraslice2sf[a->paraslice2count][1]=p->knoy-1;
+        a->paraslice2count++;
+    }
 }
 
 void decomp::paraslicecosurface(lexer* p, dive* a)
