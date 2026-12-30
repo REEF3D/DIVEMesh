@@ -24,7 +24,8 @@ Author: Hans Bihs
 #include"dive.h"
 #include"lexer.h"
 
-geometry::geometry(lexer *p, dive *a) : cutl(p),cutr(p),epsi(1.6)
+// cutl, cutr: allocated by the ray casts that use them (with geodat alone they are not needed: 8 bytes per cell)
+geometry::geometry(lexer *p, dive *a) : cutl(p,false),cutr(p,false),epsi(1.6)
 {
     cout<<"geometry ini";
 }

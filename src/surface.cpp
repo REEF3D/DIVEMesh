@@ -76,12 +76,6 @@ void surface::mem_alloc(lexer* p, dive* a)
     mem_alloc_plate(p,a);
 
     cout<<"surfnum: "<<surfnum<<"  surfnum_solid: "<<a->surfcount_solid<<endl;
-    
-    if(surfnum+a->surfcount_solid>2147483647LL)
-    {
-        cout<<endl<<"!!! "<<surfnum+a->surfcount_solid<<" boundary surfaces: more than the int counters of the grid files hold (2147483647) !!!"<<endl<<endl;
-        exit(1);
-    }
 
     a->surf.allocate(size_t(surfnum)+size_t(a->surfcount_solid),5);
 }
@@ -154,9 +148,9 @@ void surface::makesurf(lexer* p, dive* a)
 
     cout<<"surfcount: "<<a->surfcount<<endl;
 
-    for(i=0;i<a->surfcount;i++)
+    for(long long q=0;q<a->surfcount;++q)
     {
-        n=a->subgrid(a->surf[i][0],a->surf[i][1],a->surf[i][2]);
+        n=a->subgrid(a->surf[q][0],a->surf[q][1],a->surf[q][2]);
         a->wall[n]++;
     }
 }

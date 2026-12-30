@@ -161,8 +161,8 @@ void lexer::createspace()
     cout<<"base_cellnum3D: "<<(long long)knox*knoy*knoz<<endl;
     cout<<"base_cellnum2D: "<<(long long)knox*knoy<<endl;
 
-    cout<<"field: "<<(knox+2*xma)*(knoy+2*yma)*(knoz+2*zma)<<endl;
-    cout<<"slice: "<<(knox+2*xma)*(knoy+2*yma)<<endl<<endl;
+    cout<<"field: "<<(long long)(knox+2*xma)*(knoy+2*yma)*(knoz+2*zma)<<endl;
+    cout<<"slice: "<<(long long)(knox+2*xma)*(knoy+2*yma)<<endl<<endl;
 }
 
 void lexer::tri_space()

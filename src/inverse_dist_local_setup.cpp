@@ -36,8 +36,8 @@ void inverse_dist_local::setup(lexer *p, dive *a, double *Fx, double *Fy, double
 
     const size_t nbin = size_t(Nx)*size_t(Ny);
 
-    // bin of every point (-1: outside)
-    std::vector<int> bin(p->Np,-1);
+    // bin of every point (-1: outside); 64 bit, the bins can be more than INT_MAX
+    std::vector<long long> bin(p->Np,-1);
     binstart.assign(nbin+1,0);
 
     for(int n=0;n<p->Np;++n)
@@ -47,7 +47,7 @@ void inverse_dist_local::setup(lexer *p, dive *a, double *Fx, double *Fy, double
 
         ICFLAG
         {
-            bin[n] = (ic+dd)*Ny + (jc+dd);
+            bin[n] = (long long)(ic+dd)*Ny + (jc+dd);
             ++binstart[bin[n]+1];
         }
     }
@@ -61,16 +61,19 @@ void inverse_dist_local::setup(lexer *p, dive *a, double *Fx, double *Fy, double
     by.resize(npt);
     bz.resize(npt);
 
-    std::vector<int> pos(binstart.begin(),binstart.end()-1);
-
+    // binstart as the insertion positions (no copy of the bin array: 4 bytes per bin), then shifted back
     for(int n=0;n<p->Np;++n)
     if(bin[n]>=0)
     {
-        const int q = pos[bin[n]]++;
+        const int q = binstart[bin[n]]++;
         bx[q] = Fx[n];
         by[q] = Fy[n];
         bz[q] = Fz[n];
     }
+
+    for(size_t b=nbin;b>0;--b)
+    binstart[b] = binstart[b-1];
+    binstart[0] = 0;
 
     // summed-area table of point counts
     sat.assign(size_t(Nx+1)*(Ny+1),0);

@@ -25,24 +25,33 @@ Author: Hans Bihs
 void initialize::start(lexer* p, dive* a)
 {
     MALOOP
-    {
-        a->flag(i,j,k)=-21;
-        a->solid(i,j,k)=-10;
-        a->subgrid(i,j,k)=0;
-        a->solid_dist(i,j,k)=0.0;
-    }
+    a->flag(i,j,k)=-21;
+
+    if(a->solid.allocated())
+    MALOOP
+    a->solid(i,j,k)=-10;
+
+    if(a->solid_dist.allocated())
+    MALOOP
+    a->solid_dist(i,j,k)=0.0;
 
     LOOP
+    a->flag(i,j,k)=1;
+
+    if(a->solid.allocated())
+    LOOP
+    a->solid(i,j,k)=1;
+
+    if(a->zstl_min.allocated())
+    XYLOOP
     {
-        a->flag(i,j,k)=1;
-        a->solid(i,j,k)=1;
+        a->zstl_min(i,j)=1.0e10;
+        a->zstl_max(i,j)=-1.0e10;
     }
 
     XYLOOP
     {
         a->bedlevel(i,j)=p->zmin;
-        a->zstl_min(i,j)=1.0e10;
-        a->zstl_max(i,j)=-1.0e10;
         a->solidbed(i,j)=-1.0e10;
         a->topobed(i,j)=p->zmin;
     }

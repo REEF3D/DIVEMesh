@@ -155,8 +155,11 @@ double cuts_1d(const std::vector<std::vector<double>> &P, int N, int m, int wmin
 // the cuts C of the subdomains M[d] per direction for the cell weights w (i, j, k; Nd cells): the equal
 // widths (h0 their heaviest subdomain), then the directions swept in turn, each with the least bottleneck
 // cuts for the cuts of the others, until the heaviest does not get lighter; returns the heaviest
-// subdomain, mean the mean
-double optimise(const std::vector<double> &w, const int *Nd, const int *M, std::vector<int> *C, double &h0, double &mean)
+// subdomain, mean the mean (tot: the sum of the weights)
+//
+// The passes over the weights run in parallel (OpenMP) with every sum formed by one thread in the order
+// i, j, k of the serial loops, so that the result does not depend on the number of threads.
+double optimise(const std::vector<double> &w, const int *Nd, const int *M, std::vector<int> *C, double &h0, double &mean, double tot)
 {
     const int NX=Nd[0], NY=Nd[1], NZ=Nd[2];
     auto W = [&](int ii, int jj, int kk) -> double { return w[((size_t)ii*NY+jj)*NZ+kk]; };
@@ -175,14 +178,27 @@ double optimise(const std::vector<double> &w, const int *Nd, const int *M, std::
         for(int n=0; n<M[0]; ++n) for(int q=C[0][n]; q<C[0][n+1]; ++q) ix[q]=n;
         for(int n=0; n<M[1]; ++n) for(int q=C[1][n]; q<C[1][n+1]; ++q) jy[q]=n;
         for(int n=0; n<M[2]; ++n) for(int q=C[2][n]; q<C[2][n+1]; ++q) kz[q]=n;
-        double tot=0.0;
-        for(int i=0; i<NX; ++i)
-        for(int j=0; j<NY; ++j)
-        for(int k=0; k<NZ; ++k)
+
+        // in parallel over the strips of x (or of y, if there are more): a subdomain is in one strip
+        if(M[0]>=M[1])
         {
+            #pragma omp parallel for schedule(dynamic)
+            for(int n=0; n<M[0]; ++n)
+            for(int i=C[0][n]; i<C[0][n+1]; ++i)
+            for(int j=0; j<NY; ++j)
+            for(int k=0; k<NZ; ++k)
             sub[((size_t)ix[i]*M[1]+jy[j])*M[2]+kz[k]] += W(i,j,k);
-            tot += W(i,j,k);
         }
+        else
+        {
+            #pragma omp parallel for schedule(dynamic)
+            for(int m=0; m<M[1]; ++m)
+            for(int i=0; i<NX; ++i)
+            for(int j=C[1][m]; j<C[1][m+1]; ++j)
+            for(int k=0; k<NZ; ++k)
+            sub[((size_t)ix[i]*M[1]+jy[j])*M[2]+kz[k]] += W(i,j,k);
+        }
+
         mn = tot/double(sub.size());
         return *std::max_element(sub.begin(),sub.end());
     };
@@ -206,12 +222,26 @@ double optimise(const std::vector<double> &w, const int *Nd, const int *M, std::
             for(int n=0; n<M[e]; ++n) for(int q=C[e][n]; q<C[e][n+1]; ++q) ie[q]=n;
             for(int n=0; n<M[f]; ++n) for(int q=C[f][n]; q<C[f][n+1]; ++q) jf[q]=n;
 
-            for(int i=0; i<NX; ++i)
-            for(int j=0; j<NY; ++j)
-            for(int k=0; k<NZ; ++k)
+            // in parallel over blocks of the index of direction d: a profile entry is in one block
             {
-                const int idx[3] = {i,j,k};
-                P[ie[idx[e]]*M[f]+jf[idx[f]]][idx[d]] += W(i,j,k);
+                const int nb = std::min(Nd[d],256);
+
+                #pragma omp parallel for schedule(dynamic)
+                for(int b=0; b<nb; ++b)
+                {
+                    const int q0 = int(((long)b*Nd[d])/nb), q1 = int(((long)(b+1)*Nd[d])/nb);
+                    const int is = (d==0) ? q0 : 0, ie_ = (d==0) ? q1 : NX;
+                    const int js = (d==1) ? q0 : 0, je_ = (d==1) ? q1 : NY;
+                    const int ks = (d==2) ? q0 : 0, ke_ = (d==2) ? q1 : NZ;
+
+                    for(int i=is; i<ie_; ++i)
+                    for(int j=js; j<je_; ++j)
+                    for(int k=ks; k<ke_; ++k)
+                    {
+                        const int idx[3] = {i,j,k};
+                        P[ie[idx[e]]*M[f]+jf[idx[f]]][idx[d]] += W(i,j,k);
+                    }
+                }
             }
 
             const int wmin = (Nd[d]>=3*M[d]) ? 3 : std::max(1,Nd[d]/M[d]);
@@ -245,7 +275,7 @@ struct layout
 
 // the lightest layout of m ranks: the least heaviest subdomain, among those within 1 % of it the least
 // cut area; T[0] = 0: none
-layout lightest(const std::vector<double> &w, const int *Nd, int m, const int *allow)
+layout lightest(const std::vector<double> &w, const int *Nd, int m, const int *allow, double tot)
 {
     std::vector<layout> ls;
     for(int a=1; a<=m; ++a)
@@ -263,7 +293,7 @@ layout lightest(const std::vector<double> &w, const int *Nd, int m, const int *a
         continue;
         std::vector<int> CC[3];
         double h0, mn;
-        L.h = optimise(w,Nd,L.T,CC,h0,mn);
+        L.h = optimise(w,Nd,L.T,CC,h0,mn,tot);
         L.area = 0.0;
         for(int d=0; d<3; ++d)
         L.area += double(L.T[d]-1)*double(Nd[(d+1)%3])*double(Nd[(d+2)%3]);
@@ -338,7 +368,7 @@ void decomp::partition_auto(lexer* p, dive* a)
     std::vector<double> w(col ? (size_t)NX*NY : (size_t)NX*NY*NZ,0.0);
     auto W = [&](int ii, int jj, int kk) -> double& { return col ? w[(size_t)ii*NY+jj] : w[((size_t)ii*NY+jj)*NZ+kk]; };
     
-    int ndry=0;
+    long long ndry=0;
     
     if(columns)
     {
@@ -363,19 +393,24 @@ void decomp::partition_auto(lexer* p, dive* a)
     LOOP
     W(i,j,k) += (a->flag(i,j,k)>0) ? 1.0 : 0.0;
     
+    // the sum of the weights, in the order of the cells (as before in every evaluation of the subdomains)
+    double tot=0.0;
+    for(const double v : w)
+    tot += v;
+
     // ---- the lightest layout, taken when it is at least 5 % lighter than that of the least cut area
     std::vector<int> C[3];
     double mean=0.0, h0=0.0;
-    optimise(w,Ns,M,C,h0,mean);
+    optimise(w,Ns,M,C,h0,mean,tot);
 
-    const layout b = lightest(w,Ns,M[0]*M[1]*M[2],allow);
+    const layout b = lightest(w,Ns,M[0]*M[1]*M[2],allow,tot);
 
     if(b.T[0]==0 || b.h>=0.95*h0)
     {
         partition(p,a);
         cout<<"M 20 1: partition "<<a->mx<<" x "<<a->my<<" x "<<a->mz<<", heaviest subdomain / mean "<<h0/mean;
         if(columns)
-        cout<<" (columns of REEF3D A 10 "<<a10<<", "<<ndry<<" of "<<NX*NY<<" dry)";
+        cout<<" (columns of REEF3D A 10 "<<a10<<", "<<ndry<<" of "<<(long long)NX*NY<<" dry)";
         cout<<endl;
         ddout<<"M 20 1: partition "<<a->mx<<" "<<a->my<<" "<<a->mz<<", heaviest subdomain / mean "<<h0/mean<<endl;
         return;
@@ -384,7 +419,7 @@ void decomp::partition_auto(lexer* p, dive* a)
     for(int d=0; d<3; ++d)
     M[d] = b.T[d];
     double h1;
-    const double hcur = optimise(w,Ns,M,C,h1,mean);
+    const double hcur = optimise(w,Ns,M,C,h1,mean,tot);
     if(col)
     C[2] = {0, NZ};
     a->mx=M[0];
@@ -393,7 +428,7 @@ void decomp::partition_auto(lexer* p, dive* a)
 
     cout<<"M 20 1: partition by the load "<<M[0]<<" x "<<M[1]<<" x "<<M[2]<<", heaviest subdomain / mean "<<h0/mean<<" -> "<<hcur/mean;
     if(columns)
-    cout<<" (columns of REEF3D A 10 "<<a10<<", "<<ndry<<" of "<<NX*NY<<" dry)";
+    cout<<" (columns of REEF3D A 10 "<<a10<<", "<<ndry<<" of "<<(long long)NX*NY<<" dry)";
     cout<<endl;
     ddout<<"M 20 1: partition by the load "<<M[0]<<" "<<M[1]<<" "<<M[2]<<", heaviest subdomain / mean "<<hcur/mean<<endl;
 
@@ -419,16 +454,16 @@ void decomp::partition_auto(lexer* p, dive* a)
     for(bb=0;bb<=a->my;++bb)
     ddout<<"ynode: "<<a->ynode[bb]<<"  yorig: "<<a->yorig[bb]<<endl;
 
-    MALOOP
-    {
-        a->subgrid(i,j,k)=-1;
-        a->subslice(i,j)=-1;
-    }
+    a->subgrid.set(a->knox,a->knoy,a->knoz,a->mx,a->my,a->mz,a->xnode,a->ynode,a->znode);
 
+    IMALOOP
+    JMALOOP
+    a->subslice(i,j)=-1;
+
+    // as the cells of the subdomains set it before: the last subdomain in z with cells
     NLOOP
-    SUBLOOP
-    {
-        a->subgrid(i,j,k)=PARANUM;
-        a->subslice(i,j)=PARANUM;
-    }
+    if(a->znode[cc-1]<a->znode[cc])
+    SILOOP
+    SJLOOP
+    a->subslice(i,j)=(aa-1)*a->my*a->mz + (bb-1)*a->mz + cc;
 }

@@ -71,10 +71,18 @@ Author: Hans Bihs
 //
 // The layout of the HEAD and GHDR int/double lists is fixed by the version.
 // Unknown sections are skipped by the reader.
+//
+// Large grids (counts above INT_MAX, e.g. 1.7e9 boundary surfaces for 14500 x 59500 columns): the int32
+// slots of the HEAD and GHED lists that hold a count (surfaces, para, paraco, paraslice, paracoslice,
+// periodic counts) get min(count, INT_MAX). The count of record is the int64 row count n of the
+// corresponding table section; readers take the table's n. Below INT_MAX both are the same, and the
+// files are the same as before.
 
 #include<vector>
 #include<cstring>
 #include<cstdint>
+#include<cstdio>
+#include<sys/types.h>
 
 namespace gridv2
 {
@@ -88,11 +96,69 @@ namespace gridv2
     {
         std::vector<char> buf;
 
+        // optional sink: the buffer goes to the file in chunks (a large grid-global.dat is not held in
+        // memory; the vector would also double while it grows). Positions are absolute (tell()).
+        FILE *sink = nullptr;
+        size_t flushed = 0;
+        bool sink_ok = true;
+        static constexpr size_t sink_chunk = size_t(64)<<20;
+
+        size_t tell() const { return flushed + buf.size(); }
+
+        void open_sink(FILE *f)
+        {
+            sink = f;
+            flushed = 0;
+            sink_ok = (f!=nullptr);
+        }
+
+        void drain()
+        {
+            if(sink!=nullptr && !buf.empty())
+            {
+                if(fwrite(buf.data(), buf.size(), 1, sink)!=1)
+                sink_ok = false;
+
+                flushed += buf.size();
+                buf.clear();
+            }
+        }
+
+        // the remaining buffer to the sink; true if everything was written
+        bool close_sink()
+        {
+            drain();
+            sink = nullptr;
+            return sink_ok;
+        }
+
         void put(const void *val, size_t bytes)
         {
             const size_t m = buf.size();
             buf.resize(m+bytes);
             std::memcpy(&buf[m],val,bytes);
+
+            if(sink!=nullptr && buf.size()>=sink_chunk)
+            drain();
+        }
+
+        // overwrite bytes at an absolute position (a length field); a field is written by one put, so it is
+        // either in the buffer or in the file
+        void patch(size_t at, const void *val, size_t bytes)
+        {
+            if(at>=flushed)
+            {
+                std::memcpy(&buf[at-flushed],val,bytes);
+                return;
+            }
+
+            if(std::fflush(sink)!=0)
+            sink_ok = false;
+
+            const off_t here = ftello(sink);
+
+            if(fseeko(sink,off_t(at),SEEK_SET)!=0 || fwrite(val,bytes,1,sink)!=1 || fseeko(sink,here,SEEK_SET)!=0)
+            sink_ok = false;
         }
 
         void put_int(int val)          { put(&val,sizeof(int)); }
@@ -110,15 +176,15 @@ namespace gridv2
         size_t begin(const char tag[4])
         {
             put(tag,4);
-            const size_t pos = buf.size();
+            const size_t pos = tell();
             put_i64(0);
             return pos;
         }
 
         void end(size_t pos)
         {
-            const int64_t n = int64_t(buf.size() - pos - sizeof(int64_t));
-            std::memcpy(&buf[pos],&n,sizeof(int64_t));
+            const int64_t n = int64_t(tell() - pos - sizeof(int64_t));
+            patch(pos,&n,sizeof(int64_t));
         }
 
         void finish()
@@ -165,7 +231,7 @@ namespace gridv2
         template<class Get>
         void put_rle(size_t num, Get get)
         {
-            const size_t pos = buf.size();
+            const size_t pos = tell();
             put_i64(0);
 
             long long nrun=0;
@@ -186,7 +252,7 @@ namespace gridv2
             }
 
             const int64_t n = nrun;
-            std::memcpy(&buf[pos],&n,sizeof(int64_t));
+            patch(pos,&n,sizeof(int64_t));
         }
     };
 }

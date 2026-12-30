@@ -25,6 +25,7 @@ Author: Hans Bihs
 
 #include"increment.h"
 #include<vector>
+#include<cstdint>
 
 class lexer;
 
@@ -32,6 +33,7 @@ class intfield : public increment
 {
 public:
     intfield(lexer*);
+    intfield(lexer*, bool alloc);      // alloc false: allocated later with allocate(), only when it is used
     intfield(const intfield&) = delete;
     intfield& operator=(const intfield&) = delete;
 
@@ -40,10 +42,31 @@ public:
         return feld[((size_t)(ii+xma)*nj + (size_t)(jj+yma))*nk + (size_t)(kk+zma)];
     };
 
+    void allocate();
+    bool allocated() const { return !feld.empty(); }
+
 private:
     // contiguous storage, index (i,j,k) -> ((i+xma)*nj + j+yma)*nk + k+zma
-    size_t nj, nk;
+    size_t ni, nj, nk;
     std::vector<int> feld;
+};
+
+// the cell flags of dive (boundary condition codes, |value| < 32768): 16 bit, half the memory of intfield
+class flagfield : public increment
+{
+public:
+    flagfield(lexer*);
+    flagfield(const flagfield&) = delete;
+    flagfield& operator=(const flagfield&) = delete;
+
+    inline int16_t& operator()(int ii, int jj, int kk)
+    {
+        return feld[((size_t)(ii+xma)*nj + (size_t)(jj+yma))*nk + (size_t)(kk+zma)];
+    };
+
+private:
+    size_t nj, nk;
+    std::vector<int16_t> feld;
 };
 
 #endif

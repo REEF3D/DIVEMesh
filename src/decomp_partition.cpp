@@ -99,18 +99,18 @@ void decomp::partition(lexer* p, dive* a)
         a->zorig[n]=p->ZN[a->znode[n]+marge];
     }
 
-    MALOOP
-    {
-        a->subgrid(i,j,k)=-1;
-        a->subslice(i,j)=-1;
-    }
+    a->subgrid.set(a->knox,a->knoy,a->knoz,a->mx,a->my,a->mz,a->xnode,a->ynode,a->znode);
 
+    IMALOOP
+    JMALOOP
+    a->subslice(i,j)=-1;
+
+    // as the cells of the subdomains set it before: the last subdomain in z with cells
     NLOOP
-    SUBLOOP
-    {
-        a->subgrid(i,j,k)=PARANUM;
-        a->subslice(i,j)=PARANUM;
-    }
+    if(a->znode[cc-1]<a->znode[cc])
+    SILOOP
+    SJLOOP
+    a->subslice(i,j)=(aa-1)*a->my*a->mz + (bb-1)*a->mz + cc;
 
     for(aa=0;aa<=a->mx;++aa)
     ddout<<"xcount"<<aa<<" : "<<xcount[aa]<<"  xnode: "<<a->xnode[aa]<<"  xorig: "<<a->xorig[aa]<<endl;

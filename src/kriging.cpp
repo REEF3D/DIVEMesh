@@ -129,5 +129,5 @@ void kriging::start_global(lexer* p, int N, double *X, double *Y, double *F, dou
         f[ii+3][jj+3] = val;
     }
 
-    cout<<"> processed cells: "<<kx*ky<<endl;
+    cout<<"> processed cells: "<<(long long)kx*ky<<endl;
 }

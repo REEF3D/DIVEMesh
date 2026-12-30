@@ -22,13 +22,14 @@ Author: Hans Bihs
 
 #include "dive.h"
 
+// solid, topo and their distances are allocated only with S and T entities (allocate_entities, after
+// driver::logic counted them); without them 20 bytes per cell less, and solid_at gives the solid values
 dive::dive(lexer* p) : flag(p),
-                    solid(p),topo(p),
-                    solid_dist(p),topo_dist(p),
-                    subgrid(p),
+                    solid(p,false),topo(p,false),
+                    solid_dist(p,false),topo_dist(p,false),
                     topobed(p),solidbed(p),
-                    bedlevel(p),geobed(p),dataset(p),
-                    zstl_min(p),zstl_max(p),
+                    bedlevel(p),geobed(p),dataset(p,p->D10>0),
+                    zstl_min(p,false),zstl_max(p,false),
                     flagslice(p),subslice(p)
 {
     p->Darray(xorig,p->M10+10);
@@ -57,6 +58,7 @@ dive::dive(lexer* p) : flag(p),
     fsfcount=0;
     surfcount=0;
     surfcount_solid=0;
+    surfnum_solid=0;
     bedcount=0;
 
     para1count=0;
@@ -66,38 +68,28 @@ dive::dive(lexer* p) : flag(p),
     para5count=0;
     para6count=0;
 
+    paraco1count=paraco2count=paraco3count=paraco4count=paraco5count=paraco6count=0;
+    paraslice1count=paraslice2count=paraslice3count=paraslice4count=0;
+    paracoslice1count=paracoslice2count=paracoslice3count=paracoslice4count=0;
+
+    for(int q=0;q<6;++q)
+    periodicXall[q]=0;
+
     Iarray(mpi_index,p->M10+1);
     Iarray(mpi_edges,(p->M10+1)*6);
 
 
-    Iarray(in,p->M10+1);
-    Iarray(ut,p->M10+1);
-    Iarray(fsf,p->M10+1);
-    Iarray(wall,p->M10+1);
-    Iarray(bed,p->M10+1);
+    // counters per subdomain (64 bit)
+    const size_t nsub1 = size_t(p->M10)+1;
+    in.assign(nsub1,0);
+    ut.assign(nsub1,0);
+    fsf.assign(nsub1,0);
+    wall.assign(nsub1,0);
+    bed.assign(nsub1,0);
 
-    Iarray(para1,p->M10+1);
-    Iarray(para2,p->M10+1);
-    Iarray(para3,p->M10+1);
-    Iarray(para4,p->M10+1);
-    Iarray(para5,p->M10+1);
-    Iarray(para6,p->M10+1);
-    Iarray(paraco1,p->M10+1);
-    Iarray(paraco2,p->M10+1);
-    Iarray(paraco3,p->M10+1);
-    Iarray(paraco4,p->M10+1);
-    Iarray(paraco5,p->M10+1);
-    Iarray(paraco6,p->M10+1);
-
-    Iarray(paraslice1,p->M10+1);
-    Iarray(paraslice2,p->M10+1);
-    Iarray(paraslice3,p->M10+1);
-    Iarray(paraslice4,p->M10+1);
-
-    Iarray(paracoslice1,p->M10+1);
-    Iarray(paracoslice2,p->M10+1);
-    Iarray(paracoslice3,p->M10+1);
-    Iarray(paracoslice4,p->M10+1);
+    for(std::vector<long long> *v : {&para1,&para2,&para3,&para4,&para5,&para6,&paraco1,&paraco2,&paraco3,&paraco4,&paraco5,&paraco6,
+                                     &paraslice1,&paraslice2,&paraslice3,&paraslice4,&paracoslice1,&paracoslice2,&paracoslice3,&paracoslice4})
+    v->assign(nsub1,0);
 
     Iarray(nbpara1,p->M10+1);
     Iarray(nbpara2,p->M10+1);
@@ -106,29 +98,8 @@ dive::dive(lexer* p) : flag(p),
     Iarray(nbpara5,p->M10+1);
     Iarray(nbpara6,p->M10+1);
 
-
     for(n=0;n<p->M10+1;n++)
     {
-        in[n]=0;
-        ut[n]=0;
-        fsf[n]=0;
-        wall[n]=0;
-        bed[n]=0;
-
-        para1[n]=0;
-        para2[n]=0;
-        para3[n]=0;
-        para4[n]=0;
-        para5[n]=0;
-        para6[n]=0;
-
-        paraco1[n]=0;
-        paraco2[n]=0;
-        paraco3[n]=0;
-        paraco4[n]=0;
-        paraco5[n]=0;
-        paraco6[n]=0;
-
         nbpara1[n]=-1;
         nbpara2[n]=-1;
         nbpara3[n]=-1;
@@ -138,7 +109,7 @@ dive::dive(lexer* p) : flag(p),
     }
 
 //ibm
-    maxsurf =int(((long long)knox*knoy + (long long)knox*knoz + (long long)knoy*knoz));
+    maxsurf = (long long)knox*knoy + (long long)knox*knoz + (long long)knoy*knoz;
 
 
     i_dir=j_dir=k_dir=0;
@@ -169,4 +140,26 @@ dive::dive(lexer* p) : flag(p),
 
 dive::~dive()
 {
+}
+
+void dive::allocate_entities(lexer *p)
+{
+    if(p->solid_count>0 || p->S1==1)
+    {
+        solid.allocate();
+        solid_dist.allocate();
+    }
+
+    if(p->topo_count>0)
+    {
+        topo.allocate();
+        topo_dist.allocate();
+    }
+
+    // the z range of the STL entities (ray_cast_z of the S and T entities)
+    if(p->solid_count>0 || p->S1==1 || p->topo_count>0)
+    {
+        zstl_min.allocate();
+        zstl_max.allocate();
+    }
 }

@@ -25,7 +25,24 @@ Author: Hans Bihs
 
 field::field(lexer *p)
 {
+    ni = size_t(p->knox+2*xma);
     nj = size_t(p->knoy+2*yma);
     nk = size_t(p->knoz+2*zma);
-    feld.assign(size_t(p->knox+2*xma)*nj*nk, 0);
+    feld.assign(ni*nj*nk, 0);
+}
+
+field::field(lexer *p, bool alloc)
+{
+    ni = size_t(p->knox+2*xma);
+    nj = size_t(p->knoy+2*yma);
+    nk = size_t(p->knoz+2*zma);
+
+    if(alloc)
+    feld.assign(ni*nj*nk, 0);
+}
+
+void field::allocate()
+{
+    if(feld.empty())
+    feld.assign(ni*nj*nk, 0);
 }

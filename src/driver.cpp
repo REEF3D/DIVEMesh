@@ -190,14 +190,8 @@ void driver::mainloop()
     pbc->makebc(p,a);
     psurf->start(p,a);
 
-// GCB Estimate
-    if(p->topo_count>0 || (p->G10>0&&p->G9==1))
-    ptopo->gcb_estimate(p,a);
-
-    if(p->solid_count>0 || p->S1==1 || (p->G10>0&&p->G9==2))
-    psolid->gcb_estimate(p,a);
-
-    psurf->gcb_estimate(p,a);
+// (the ghost cell estimates of topo, solid and surface were not written to the grid files: REEF3D
+// estimates them itself; removed, they needed a temporary int field of the whole grid each)
 
 // Hydrodynamic Coupling
     if(p->H10>0)

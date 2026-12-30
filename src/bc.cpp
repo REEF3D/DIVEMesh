@@ -47,6 +47,14 @@ void bc::makebc(lexer* p, dive* a)
         left = 3;
     }
 
+    // the cell flags are 16 bit
+    for(const int c : {inflow,right,left,outflow,bottom,top})
+    if(c<-32767 || c>32767)
+    {
+        cout<<endl<<"!!! boundary condition code "<<c<<" (C 11-16) out of range !!!"<<endl<<endl;
+        exit(1);
+    }
+
     LOOP
     if(a->flag(i,j,k)>0)
     {

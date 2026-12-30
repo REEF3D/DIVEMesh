@@ -35,8 +35,13 @@ void decomp::paracosurface(lexer* p, dive* a)
     a->paraco5count=0;
     a->paraco6count=0;
 
+    // without periodic boundaries the corners need a subdomain boundary at a face of the cell
+    const bool skip_interior = (p->C21!=2 && p->C22!=2 && p->C23!=2);
+
     LOOP
     {
+        if(skip_interior && a->subgrid.interior(i,j,k))
+        continue;
 
         for(n=0;n<3;++n)
         for(q=0;q<3;++q)
@@ -894,8 +899,14 @@ void decomp::cornersurface(lexer* p, dive* a)
     int r;
     int paracell[3][3][3];
 
+    // without periodic boundaries the corners need a subdomain boundary at a face of the cell
+    const bool skip_interior = (p->C21!=2 && p->C22!=2 && p->C23!=2);
+
     LOOP
     {
+        if(skip_interior && a->subgrid.interior(i,j,k))
+        continue;
+
         for(n=0;n<3;++n)
         for(q=0;q<3;++q)
         for(r=0;r<3;++r)

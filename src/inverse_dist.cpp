@@ -36,7 +36,7 @@ inverse_dist::inverse_dist(lexer *p, dive *a)
 
 void inverse_dist::start(lexer *p, dive *a, int numpt, double *Fx, double *Fy, double *Fz, double *XC, double *YC, int kx, int ky, double **f)
 {
-    int counter=0;
+    long long counter=0;
 
     int progress_output_interval = 1000;
     if((long long)p->knox*p->knoy*p->knoz>1000000)
@@ -48,7 +48,7 @@ void inverse_dist::start(lexer *p, dive *a, int numpt, double *Fx, double *Fy, d
     {
         f[i+3][j+3] = gxy(p,i,j,Fx,Fy,Fz,XC,YC);
 
-        int done;
+        long long done;
         #pragma omp atomic capture
         done = ++counter;
 

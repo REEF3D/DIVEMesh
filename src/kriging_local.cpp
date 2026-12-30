@@ -231,5 +231,5 @@ void kriging::start_local(lexer* p, int N, double *X, double *Y, double *F, doub
         }
     }
 
-    cout<<"> processed cells: "<<kx*ky<<"   kriging systems solved: "<<numsolve<<endl;
+    cout<<"> processed cells: "<<(long long)kx*ky<<"   kriging systems solved: "<<numsolve<<endl;
 }

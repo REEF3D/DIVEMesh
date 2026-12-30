@@ -205,16 +205,21 @@ void decomp::knoxcalc(lexer* p, dive*a)
         a->subknoz[n]=0;
     }
 
+    // the extents of the subdomains (as the maximum over their cells before, without the loop over the cells)
     n=0;
     NLOOP
     {
         ++n;
 
-        SUBLOOP
+        const int ni = a->xnode[aa]-a->xnode[aa-1];
+        const int nj = a->ynode[bb]-a->ynode[bb-1];
+        const int nk = a->znode[cc]-a->znode[cc-1];
+
+        if(ni>0 && nj>0 && nk>0)
         {
-            a->subknox[n]=MAX(i-a->xnode[aa-1]+1,a->subknox[n]);
-            a->subknoy[n]=MAX(j-a->ynode[bb-1]+1,a->subknoy[n]);
-            a->subknoz[n]=MAX(k-a->znode[cc-1]+1,a->subknoz[n]);
+            a->subknox[n]=ni;
+            a->subknoy[n]=nj;
+            a->subknoz[n]=nk;
         }
     }
 }
@@ -223,7 +228,7 @@ void decomp::mem_alloc(lexer *p, dive *a)
 {
     // size_t: 3*knox*knoy*mz is above INT_MAX for large grids (14500 x 59500 columns: 2.6e9)
     size_t xsurf,ysurf,zsurf,maxsurf;
-    int xco,yco,zco;
+    size_t xco,yco,zco;
 
     xsurf = size_t(3)*size_t(p->knoy)*size_t(p->knoz)*size_t(a->mx);
     ysurf = size_t(3)*size_t(p->knox)*size_t(p->knoz)*size_t(a->my);
@@ -237,9 +242,9 @@ void decomp::mem_alloc(lexer *p, dive *a)
 
     for(n=1;n<=p->M10;++n)
     {
-        xco += 3*(a->subknoy[n]+a->subknoz[n] + 4);
-        yco += 3*(a->subknox[n]+a->subknoz[n] + 4);
-        zco += 3*(a->subknox[n]+a->subknoy[n] + 4);
+        xco += size_t(3)*size_t(a->subknoy[n]+a->subknoz[n] + 4);
+        yco += size_t(3)*size_t(a->subknox[n]+a->subknoz[n] + 4);
+        zco += size_t(3)*size_t(a->subknox[n]+a->subknoy[n] + 4);
     }
 
     ddout<<endl;
@@ -262,8 +267,7 @@ void decomp::mem_alloc(lexer *p, dive *a)
     a->para5co.allocate(zco,7);   // cols 5,6 written in decomp_surfco and read in print_grid
     a->para6co.allocate(zco,7);   // cols 5,6 written in decomp_surfco and read in print_grid
 
-    a->Iarray(a->periodicXall,6);
-    a->Iarray(a->periodicX,p->M10+1,6);
+    a->periodicX.assign(size_t(p->M10)+1,{0,0,0,0,0,0});
 
 
     // Slice

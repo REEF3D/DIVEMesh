@@ -40,6 +40,9 @@ void driver::logic(lexer* p)
     if(p->curv_box==1)
     p->solid_count = p->topo_count = 0;
 
+    // the solid and topo fields of the S/T entities
+    a->allocate_entities(p);
+
     pini = new initialize;
 
     pbc = new bc();

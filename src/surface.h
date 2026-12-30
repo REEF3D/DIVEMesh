@@ -49,7 +49,7 @@ private:
     void mem_alloc_plate(lexer*,dive*);
     void makesurf_plate(lexer*,dive*);
 
-    long long surfnum;          // counted in 64 bit: checked against INT_MAX (surfcount and the grid files are int)
+    long long surfnum;          // 64 bit: above INT_MAX for large grids
 };
 
 #endif

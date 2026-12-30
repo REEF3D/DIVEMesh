@@ -27,6 +27,9 @@ Author: Hans Bihs
 
 void geometry::ray_cast_io_ycorr(lexer* p, dive* a, int ts, int te, intfield &flag, field &dist)
 {
+    cutl.allocate();
+    cutr.allocate();
+
     double zs,ze;
     double Px,Py,Pz;
     double Qx,Qy,Qz;

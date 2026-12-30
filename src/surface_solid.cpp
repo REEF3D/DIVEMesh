@@ -26,8 +26,8 @@ Author: Hans Bihs
 
 void surface::makesurfsolid(lexer* p, dive* a)
 {
-    int count=a->surfcount;
-    for(qn=0;qn<a->surfcount_solid;++qn)
+    long long count=a->surfcount;
+    for(long long qn=0;qn<a->surfcount_solid;++qn)
     {
         a->surf[count][0]=a->surf_solid[qn][0];
         a->surf[count][1]=a->surf_solid[qn][1];

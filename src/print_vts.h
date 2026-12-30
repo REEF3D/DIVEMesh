@@ -34,7 +34,7 @@ public:
     virtual ~print_vts() = default;
     void start(lexer*,dive*);
 private:
-    double ipol(dive*,field&);
+    template<class G> double ipol(dive*,G&&);
 };
 
 #endif

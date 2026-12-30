@@ -46,24 +46,32 @@ void inverse_dist_local::start(lexer *p, dive *a, int numpt, double *Fx, double 
     double smooth_length = p->G34*p->DXYM;
     smooth_lengthP4 = smooth_length*smooth_length*smooth_length*smooth_length;
 
-    int counter = 0;
-    #pragma omp parallel for collapse(2) schedule(dynamic)
+    // rows in parallel, the progress counted per row (64 bit: kx*ky can be above INT_MAX)
+    long long counter = 0;
+    #pragma omp parallel for schedule(dynamic)
     for(int i=0; i<kx; ++i)
-    for(int j=0; j<ky; ++j)
     {
+        for(int j=0; j<ky; ++j)
         f[i+3][j+3] = gxy(p,i,j,XC,YC);
 
-        int done;
+        long long done;
         #pragma omp atomic capture
-        done = ++counter;
+        done = counter += ky;
 
-        if(done%progress_output_interval==0)
+        if(done/progress_output_interval != (done-ky)/progress_output_interval)
         {
             std::stringstream ss;
             ss<<"> processed cells: "<<done<<endl;
             cout<<ss.str();
         }
     }
+
+    // setup builds the bins at every start: released here (about 12 bytes per column of the grid)
+    std::vector<int>().swap(binstart);
+    std::vector<long long>().swap(sat);
+    std::vector<double>().swap(bx);
+    std::vector<double>().swap(by);
+    std::vector<double>().swap(bz);
 }
 
 namespace

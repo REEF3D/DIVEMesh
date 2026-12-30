@@ -130,15 +130,46 @@ void print_vts::start(lexer* p, dive* a)
     const std::string head = header.str();
     put(head.data(),head.size());
 
+    // topo_dist and solid_dist are allocated only with T and S entities; without them they hold the
+    // geodat distance (G 9 1: topo, G 9 2: solid) in the cells, else 0
+    auto geodist = [&](int g9)
+    {
+        return [&,g9](int ii, int jj, int kk) -> double
+        {
+            if(p->G10>0 && p->G9==g9 && ii>=0 && ii<p->knox && jj>=0 && jj<p->knoy && kk>=0 && kk<p->knoz)
+            return -a->geobed(ii,jj) + p->ZP[kk+marge];
+
+            return 0.0;
+        };
+    };
+
     //  topo
     put_int(int(sizeof(float)*pointnum));
-    TPLOOP
-    put_float(float(ipol(a,a->topo_dist)));
+    if(a->topo_dist.allocated())
+    {
+        TPLOOP
+        put_float(float(ipol(a,[&](int ii, int jj, int kk){return a->topo_dist(ii,jj,kk);})));
+    }
+    else
+    {
+        auto g = geodist(1);
+        TPLOOP
+        put_float(float(ipol(a,g)));
+    }
 
     //  solid
     put_int(int(sizeof(float)*pointnum));
-    TPLOOP
-    put_float(float(ipol(a,a->solid_dist)));
+    if(a->solid_dist.allocated())
+    {
+        TPLOOP
+        put_float(float(ipol(a,[&](int ii, int jj, int kk){return a->solid_dist(ii,jj,kk);})));
+    }
+    else
+    {
+        auto g = geodist(2);
+        TPLOOP
+        put_float(float(ipol(a,g)));
+    }
 
     //  XYZ
     put_int(int(sizeof(float)*pointnum*3));
@@ -160,7 +191,8 @@ void print_vts::start(lexer* p, dive* a)
     cout<<"!!! could not write "<<filename<<" !!!"<<endl;
 }
 
-double print_vts::ipol(dive *a, field &b)
+template<class G>
+double print_vts::ipol(dive *a, G &&b)
 {
     int q=0;
 

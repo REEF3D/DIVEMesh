@@ -32,6 +32,7 @@ class field2d : public increment
 {
 public:
     field2d(lexer*);
+    field2d(lexer*, bool alloc);    // alloc false: allocated later with allocate(), only when it is used
     field2d(const field2d&) = delete;
     field2d& operator=(const field2d&) = delete;
 
@@ -40,9 +41,12 @@ public:
         return feld[(size_t)(ii+xma)*nj + (size_t)(jj+yma)];
     };
 
+    void allocate();
+    bool allocated() const { return !feld.empty(); }
+
 private:
     // contiguous storage, index (i,j,k) -> ((i+xma)*nj + j+yma)*nk + k+zma
-    size_t nj;
+    size_t ni, nj;
     std::vector<double> feld;
 };
 

@@ -33,6 +33,10 @@ void decomp::parasurface(lexer* p, dive* a)
 
     LOOP
     {
+        // cells inside a subdomain have none of these surfaces
+        if(a->subgrid.interior(i,j,k))
+        continue;
+
         if(a->subgrid(i-1,j,k)!=a->subgrid(i,j,k) && a->subgrid(i-1,j,k)!=-1)// && a->flag(i-1,j,k)>0 && a->flag(i,j,k)>0)
         {
             a->para1sf[a->para1count][0]=i;

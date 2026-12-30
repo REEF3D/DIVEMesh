@@ -25,6 +25,30 @@ Author: Hans Bihs
 
 intfield::intfield(lexer *p)
 {
+    ni = size_t(p->knox+2*xma);
+    nj = size_t(p->knoy+2*yma);
+    nk = size_t(p->knoz+2*zma);
+    feld.assign(ni*nj*nk, 0);
+}
+
+intfield::intfield(lexer *p, bool alloc)
+{
+    ni = size_t(p->knox+2*xma);
+    nj = size_t(p->knoy+2*yma);
+    nk = size_t(p->knoz+2*zma);
+
+    if(alloc)
+    feld.assign(ni*nj*nk, 0);
+}
+
+void intfield::allocate()
+{
+    if(feld.empty())
+    feld.assign(ni*nj*nk, 0);
+}
+
+flagfield::flagfield(lexer *p)
+{
     nj = size_t(p->knoy+2*yma);
     nk = size_t(p->knoz+2*zma);
     feld.assign(size_t(p->knox+2*xma)*nj*nk, 0);

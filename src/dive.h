@@ -32,8 +32,62 @@ Author: Hans Bihs
 #include"intfield2d.h"
 #include"int_table.h"
 #include"geo_export.h"
+#include<vector>
+#include<array>
 
 using namespace std;
+
+// the subdomain of a cell, (aa-1)*my*mz + (bb-1)*mz + cc, -1 outside the subdomains, 0 before the
+// partition: from the partition planes (xnode, ynode, znode) instead of an int field of the whole grid
+class subgrid_map : public increment
+{
+public:
+    void set(int knox, int knoy, int knoz, int mx, int my, int mz, const int *xnode, const int *ynode, const int *znode)
+    {
+        si.assign(knox+2*xma,-1);
+        sj.assign(knoy+2*yma,-1);
+        sk.assign(knoz+2*zma,-1);
+
+        for(int aa=1;aa<=mx;++aa)
+        for(int i=xnode[aa-1];i<xnode[aa];++i)
+        si[i+xma] = (aa-1)*my*mz;
+
+        for(int bb=1;bb<=my;++bb)
+        for(int j=ynode[bb-1];j<ynode[bb];++j)
+        sj[j+yma] = (bb-1)*mz;
+
+        for(int cc=1;cc<=mz;++cc)
+        for(int k=znode[cc-1];k<znode[cc];++k)
+        sk[k+zma] = cc;
+
+        partitioned = true;
+    }
+
+    inline int operator()(int ii, int jj, int kk) const
+    {
+        if(!partitioned)
+        return 0;
+
+        const int a = si[ii+xma], b = sj[jj+yma], c = sk[kk+zma];
+
+        return (a<0 || b<0 || c<0) ? -1 : a+b+c;
+    }
+
+    // the cell and its six face neighbours are in the same subdomain (no surface of the decomposition there)
+    inline bool interior(int ii, int jj, int kk) const
+    {
+        if(!partitioned)
+        return false;
+
+        const int *x = &si[ii+xma], *y = &sj[jj+yma], *z = &sk[kk+zma];
+
+        return x[-1]==x[0] && x[0]==x[1] && y[-1]==y[0] && y[0]==y[1] && z[-1]==z[0] && z[0]==z[1];
+    }
+
+private:
+    std::vector<int> si,sj,sk;
+    bool partitioned = false;
+};
 
 class dive : public increment, public resize_class
 {
@@ -41,10 +95,12 @@ public:
     dive(lexer*);
     virtual ~dive();
 
-    intfield flag;         // water/soC12/empty  +  which bc
+    void allocate_entities(lexer*);
+
+    flagfield flag;        // water/soC12/empty  +  which bc (16 bit)
     intfield solid,topo;
     field solid_dist,topo_dist;
-    intfield subgrid;      // for all water cells: number of subgrid
+    subgrid_map subgrid;   // the subdomain of every cell
     field2d topobed,solidbed;
     field2d bedlevel;      // combined bedlevel
     field2d geobed;        // geodat bed level, before the S/T entities
@@ -54,12 +110,22 @@ public:
 
     geo_export gex;        // S/T geometry for REEF3D
 
+    // the solid flag: of the field with S entities, else the value of initialize (1 in the domain, -10 outside)
+    inline int solid_at(int ii, int jj, int kk)
+    {
+        if(solid.allocated())
+        return solid(ii,jj,kk);
+
+        return (ii>=0 && ii<knox && jj>=0 && jj<knoy && kk>=0 && kk<knoz) ? 1 : -10;
+    }
+
     int knox,knoy,knoz;
     int maxknox;
-    int incount,utcount,fsfcount,bedcount,surfcount,surfcount_solid,surfnum_solid;
-    int_table surf;            // boundary surfaces i j k side group: one block (1.7e9 rows for 14500 x 59500 columns)
+    int incount,utcount,fsfcount,bedcount;
+    long long surfcount,surfcount_solid,surfnum_solid;          // 64 bit: above INT_MAX for large grids (1.7e9 for 14500 x 59500 columns)
+    int_table surf;                                             // boundary surfaces i j k side group, one block
     int **surf_solid;
-    int *in,*ut,*fsf,*bed,*wall;                                // surface counter
+    std::vector<long long> in,ut,fsf,bed,wall;                  // surface counter
     int *subknox,*subknoy,*subknoz;
     int i_dir,j_dir,k_dir;
     int *solid_gcbextra,*topo_gcbextra,*tot_gcbextra;
@@ -71,26 +137,28 @@ public:
     double *xorig,*yorig,*zorig;                                // origin in [m] for each subgrid
     int *xnode,*ynode,*znode;                                   // origin of subgrids in ijk in large grid
 
-    int para1count,para2count,para3count,para4count,para5count,para6count;
-    int paraslice1count,paraslice2count,paraslice3count,paraslice4count;
-    int paracoslice1count,paracoslice2count,paracoslice3count,paracoslice4count;
-    int paraco1count,paraco2count,paraco3count,paraco4count,paraco5count,paraco6count;
+    // counts of the surface tables: 64 bit (int_table rows are size_t)
+    long long para1count,para2count,para3count,para4count,para5count,para6count;
+    long long paraslice1count,paraslice2count,paraslice3count,paraslice4count;
+    long long paracoslice1count,paracoslice2count,paracoslice3count,paracoslice4count;
+    long long paraco1count,paraco2count,paraco3count,paraco4count,paraco5count,paraco6count;
     int_table para1sf,para2sf,para3sf,para4sf,para5sf,para6sf;
     int_table paraslice1sf,paraslice2sf,paraslice3sf,paraslice4sf;
     int_table para1co,para2co,para3co,para4co,para5co,para6co;
     int_table paracoslice1sf,paracoslice2sf,paracoslice3sf,paracoslice4sf;
-    int *para1,*para2,*para3,*para4,*para5,*para6;              // para surface counter
-    int *paraco1,*paraco2,*paraco3,*paraco4,*paraco5,*paraco6;
-    int *paraslice1,*paraslice2,*paraslice3,*paraslice4;              // paraslice surface counter
-    int *paracoslice1,*paracoslice2,*paracoslice3,*paracoslice4;
+    std::vector<long long> para1,para2,para3,para4,para5,para6;              // para surface counter per subdomain
+    std::vector<long long> paraco1,paraco2,paraco3,paraco4,paraco5,paraco6;
+    std::vector<long long> paraslice1,paraslice2,paraslice3,paraslice4;      // paraslice surface counter
+    std::vector<long long> paracoslice1,paracoslice2,paracoslice3,paracoslice4;
     int *nbpara1,*nbpara2,*nbpara3,*nbpara4,*nbpara5,*nbpara6;  // neigbours for each subgrid
 
     int*** sgfield;
 
-    int **periodicX,*periodicXall;
+    std::vector<std::array<long long,6>> periodicX;
+    long long periodicXall[6];
 
     //ibm
-    int maxsurf;
+    long long maxsurf;
     int *mpi_index, *mpi_edges, mpi_edgenum;
     int *solid_gcb,*topo_gcb;
 

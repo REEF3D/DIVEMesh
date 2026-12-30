@@ -123,6 +123,9 @@ void geodat::start(lexer* p, dive* a, field2d &bed, field &dist)
 
     prolong(p,a,bed);
 
+    // the coarse bed of the interpolation is no longer needed (8 bytes per column)
+    p->del_Darray(topof,kx+2*dd+1,ky+2*dd+1);
+
     // fine bed for the refined levels of REEF3D::SFLOW (G 70, amr-bed.dat)
     if(p->G70>0)
     fine_bed(p,a,bed);
@@ -131,6 +134,8 @@ void geodat::start(lexer* p, dive* a, field2d &bed, field &dist)
 
     filter(p,a,bed);
 
+    // the distance field exists only with S/T entities (print_vts takes the geodat distance otherwise)
+    if(dist.allocated())
     LOOP
     dist(i,j,k) = -bed(i,j) + p->ZP[KP];
 

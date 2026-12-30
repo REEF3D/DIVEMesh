@@ -33,6 +33,8 @@ Author: Hans Bihs
 #include<cstring>
 #include<span>
 #include<algorithm>
+#include<cstdint>
+#include<climits>
 
 #ifdef _OPENMP
 #include <omp.h>
@@ -42,17 +44,22 @@ using namespace std;
 
 namespace
 {
-    // indices 0..num-1 grouped by a key 1..nsub; each group keeps ascending order
+    // indices 0..num-1 grouped by a key 1..nsub; each group keeps ascending order. 64 bit: num and the
+    // offsets can be above INT_MAX (1.7e9 surfaces for 14500 x 59500 columns); the indices are stored
+    // in 32 bit while they fit (half the memory), else in 64 bit
     struct index_lists
     {
-        std::vector<int> start, idx;
+        std::vector<size_t> start;
+        std::vector<uint32_t> idx32;
+        std::vector<uint64_t> idx64;
+        bool wide = false;
 
         template<class Key>
-        void build(int nsub, int num, Key key)
+        void build(int nsub, long long num, Key key)
         {
             start.assign(nsub+2,0);
 
-            for(int q=0;q<num;++q)
+            for(long long q=0;q<num;++q)
             {
                 const int n=key(q);
                 if(n>=1 && n<=nsub)
@@ -62,19 +69,31 @@ namespace
             for(int n=1;n<nsub+2;++n)
             start[n]+=start[n-1];
 
-            idx.resize(start[nsub+1]);
-            std::vector<int> pos(start.begin(),start.end());
+            wide = (num>(long long)UINT32_MAX);
 
-            for(int q=0;q<num;++q)
+            if(wide)
+            idx64.resize(start[nsub+1]);
+            else
+            idx32.resize(start[nsub+1]);
+
+            std::vector<size_t> pos(start.begin(),start.end());
+
+            for(long long q=0;q<num;++q)
             {
                 const int n=key(q);
                 if(n>=1 && n<=nsub)
-                idx[pos[n]++]=q;
+                {
+                    if(wide)
+                    idx64[pos[n]++]=uint64_t(q);
+                    else
+                    idx32[pos[n]++]=uint32_t(q);
+                }
             }
         }
 
-        std::span<const int> list(int n) const { return {idx.data()+start[n], idx.data()+start[n+1]}; }
-        size_t size(int n) const { return size_t(start[n+1]-start[n]); }
+        // entry r of group n
+        size_t item(int n, size_t r) const { return wide ? size_t(idx64[start[n]+r]) : size_t(idx32[start[n]+r]); }
+        size_t size(int n) const { return start[n+1]-start[n]; }
     };
 
     struct subdomain_lists
@@ -83,6 +102,13 @@ namespace
         index_lists para[6], paraco[6];
         index_lists paraslice[4], paracoslice[4];
     };
+
+    // a count into an int32 slot of the HEAD/GHED lists: clamped at INT_MAX, the count of record is the
+    // int64 row count of the table section (gridfile_v2.h)
+    inline int head_count(long long v)
+    {
+        return v>(long long)INT_MAX ? INT_MAX : int(v);
+    }
 }
 
 print_grid::print_grid(lexer* p)
@@ -100,32 +126,36 @@ void print_grid::start(lexer* p,dive* a)
     int write_errors=0;
 
     // entries of every surface list, sorted by subdomain (stable, keeps the original order)
+    // (only for the files per rank: not with M 50 1)
     const int nsub = a->mx*a->my*a->mz;
+    const bool rankfiles = (p->M50!=1);
     subdomain_lists bk;
-    bk.surf.build(nsub,a->surfcount,[&](int q){return a->subgrid(a->surf[q][0],a->surf[q][1],a->surf[q][2]);});
+
+    if(rankfiles)
+    bk.surf.build(nsub,a->surfcount,[&](long long q){return a->subgrid(a->surf[q][0],a->surf[q][1],a->surf[q][2]);});
 
     const int_table *parasf[6] = {&a->para1sf,&a->para2sf,&a->para3sf,&a->para4sf,&a->para5sf,&a->para6sf};
     const int_table *paraco[6] = {&a->para1co,&a->para2co,&a->para3co,&a->para4co,&a->para5co,&a->para6co};
-    const int paracount[6] = {a->para1count,a->para2count,a->para3count,a->para4count,a->para5count,a->para6count};
-    const int paracocount[6] = {a->paraco1count,a->paraco2count,a->paraco3count,a->paraco4count,a->paraco5count,a->paraco6count};
+    const long long paracount[6] = {a->para1count,a->para2count,a->para3count,a->para4count,a->para5count,a->para6count};
+    const long long paracocount[6] = {a->paraco1count,a->paraco2count,a->paraco3count,a->paraco4count,a->paraco5count,a->paraco6count};
 
-    for(int d=0;d<6;++d)
+    for(int d=0;d<6 && rankfiles;++d)
     {
         const int_table &sf=*parasf[d], &co=*paraco[d];
-        bk.para[d].build(nsub,paracount[d],[&](int q){return a->subgrid(sf[q][0],sf[q][1],sf[q][2]);});
-        bk.paraco[d].build(nsub,paracocount[d],[&](int q){return co[q][3];});
+        bk.para[d].build(nsub,paracount[d],[&](long long q){return a->subgrid(sf[q][0],sf[q][1],sf[q][2]);});
+        bk.paraco[d].build(nsub,paracocount[d],[&](long long q){return co[q][3];});
     }
 
     const int_table *paraslicesf[4] = {&a->paraslice1sf,&a->paraslice2sf,&a->paraslice3sf,&a->paraslice4sf};
     const int_table *paracoslicesf[4] = {&a->paracoslice1sf,&a->paracoslice2sf,&a->paracoslice3sf,&a->paracoslice4sf};
-    const int paraslicecount[4] = {a->paraslice1count,a->paraslice2count,a->paraslice3count,a->paraslice4count};
-    const int paracoslicecount[4] = {a->paracoslice1count,a->paracoslice2count,a->paracoslice3count,a->paracoslice4count};
+    const long long paraslicecount[4] = {a->paraslice1count,a->paraslice2count,a->paraslice3count,a->paraslice4count};
+    const long long paracoslicecount[4] = {a->paracoslice1count,a->paracoslice2count,a->paracoslice3count,a->paracoslice4count};
 
-    for(int d=0;d<4;++d)
+    for(int d=0;d<4 && rankfiles;++d)
     {
         const int_table &sf=*paraslicesf[d], &co=*paracoslicesf[d];
-        bk.paraslice[d].build(nsub,paraslicecount[d],[&](int q){return a->subslice(sf[q][0],sf[q][1]);});
-        bk.paracoslice[d].build(nsub,paracoslicecount[d],[&](int q){return co[q][2];});
+        bk.paraslice[d].build(nsub,paraslicecount[d],[&](long long q){return a->subslice(sf[q][0],sf[q][1]);});
+        bk.paracoslice[d].build(nsub,paracoslicecount[d],[&](long long q){return co[q][2];});
     }
 
 
@@ -199,31 +229,31 @@ void print_grid::start(lexer* p,dive* a)
         w.put_int(j0);
         w.put_int(k0);
 
-        w.put_int(int(bk.surf.size(count)));     // boundary surfaces incl. plates (wall[] counts no plate surfaces)
+        w.put_int(head_count((long long)bk.surf.size(count)));     // boundary surfaces incl. plates (wall[] counts no plate surfaces)
 
-        w.put_int(a->para1[count]);
-        w.put_int(a->para2[count]);
-        w.put_int(a->para3[count]);
-        w.put_int(a->para4[count]);
-        w.put_int(a->para5[count]);
-        w.put_int(a->para6[count]);
+        w.put_int(head_count(a->para1[count]));
+        w.put_int(head_count(a->para2[count]));
+        w.put_int(head_count(a->para3[count]));
+        w.put_int(head_count(a->para4[count]));
+        w.put_int(head_count(a->para5[count]));
+        w.put_int(head_count(a->para6[count]));
 
-        w.put_int(a->paraco1[count]);
-        w.put_int(a->paraco2[count]);
-        w.put_int(a->paraco3[count]);
-        w.put_int(a->paraco4[count]);
-        w.put_int(a->paraco5[count]);
-        w.put_int(a->paraco6[count]);
+        w.put_int(head_count(a->paraco1[count]));
+        w.put_int(head_count(a->paraco2[count]));
+        w.put_int(head_count(a->paraco3[count]));
+        w.put_int(head_count(a->paraco4[count]));
+        w.put_int(head_count(a->paraco5[count]));
+        w.put_int(head_count(a->paraco6[count]));
 
-        w.put_int(a->paraslice1[count]);
-        w.put_int(a->paraslice2[count]);
-        w.put_int(a->paraslice3[count]);
-        w.put_int(a->paraslice4[count]);
+        w.put_int(head_count(a->paraslice1[count]));
+        w.put_int(head_count(a->paraslice2[count]));
+        w.put_int(head_count(a->paraslice3[count]));
+        w.put_int(head_count(a->paraslice4[count]));
 
-        w.put_int(a->paracoslice1[count]);
-        w.put_int(a->paracoslice2[count]);
-        w.put_int(a->paracoslice3[count]);
-        w.put_int(a->paracoslice4[count]);
+        w.put_int(head_count(a->paracoslice1[count]));
+        w.put_int(head_count(a->paracoslice2[count]));
+        w.put_int(head_count(a->paracoslice3[count]));
+        w.put_int(head_count(a->paracoslice4[count]));
 
         w.put_int(a->nbpara1[count]);
         w.put_int(a->nbpara2[count]);
@@ -247,12 +277,12 @@ void print_grid::start(lexer* p,dive* a)
         w.put_int(p->C22);
         w.put_int(p->C23);
 
-        w.put_int(a->periodicX[count][0]);
-        w.put_int(a->periodicX[count][1]);
-        w.put_int(a->periodicX[count][2]);
-        w.put_int(a->periodicX[count][3]);
-        w.put_int(a->periodicX[count][4]);
-        w.put_int(a->periodicX[count][5]);
+        w.put_int(head_count(a->periodicX[count][0]));
+        w.put_int(head_count(a->periodicX[count][1]));
+        w.put_int(head_count(a->periodicX[count][2]));
+        w.put_int(head_count(a->periodicX[count][3]));
+        w.put_int(head_count(a->periodicX[count][4]));
+        w.put_int(head_count(a->periodicX[count][5]));
 
         w.put_int(a->i_dir);
         w.put_int(a->j_dir);
@@ -330,9 +360,9 @@ void print_grid::start(lexer* p,dive* a)
         pos = w.begin("SURF");
 
         {
-            const auto lst = bk.surf.list(count);
+            const index_lists &lst = bk.surf;
 
-            w.put_table((long long)lst.size(),5,[&](long long r, int c){return a->surf[lst[r]][c] - (c==0 ? i0 : (c==1 ? j0 : (c==2 ? k0 : 0)));});
+            w.put_table((long long)lst.size(count),5,[&](long long r, int c){return a->surf[lst.item(count,r)][c] - (c==0 ? i0 : (c==1 ? j0 : (c==2 ? k0 : 0)));});
         }
 
         w.end(pos);
@@ -344,9 +374,9 @@ void print_grid::start(lexer* p,dive* a)
         for(int d=0;d<6;++d)
         {
             const int_table &sf=*parasf[d];
-            const auto lst = bk.para[d].list(count);
+            const index_lists &lst = bk.para[d];
 
-            w.put_table((long long)lst.size(),3,[&](long long r, int c){return sf[lst[r]][c] - (c==0 ? i0 : (c==1 ? j0 : k0));});
+            w.put_table((long long)lst.size(count),3,[&](long long r, int c){return sf[lst.item(count,r)][c] - (c==0 ? i0 : (c==1 ? j0 : k0));});
         }
 
         w.end(pos);
@@ -357,9 +387,9 @@ void print_grid::start(lexer* p,dive* a)
         for(int d=0;d<6;++d)
         {
             const int_table &co=*paraco[d];
-            const auto lst = bk.paraco[d].list(count);
+            const index_lists &lst = bk.paraco[d];
 
-            w.put_table((long long)lst.size(),3,[&](long long r, int c){return co[lst[r]][c] - (c==0 ? i0 : (c==1 ? j0 : k0));});
+            w.put_table((long long)lst.size(count),3,[&](long long r, int c){return co[lst.item(count,r)][c] - (c==0 ? i0 : (c==1 ? j0 : k0));});
         }
 
         w.end(pos);
@@ -381,9 +411,9 @@ void print_grid::start(lexer* p,dive* a)
         for(int d=0;d<4;++d)
         {
             const int_table &sf=*paraslicesf[d];
-            const auto lst = bk.paraslice[d].list(count);
+            const index_lists &lst = bk.paraslice[d];
 
-            w.put_table((long long)lst.size(),2,[&](long long r, int c){return sf[lst[r]][c] - (c==0 ? i0 : j0);});
+            w.put_table((long long)lst.size(count),2,[&](long long r, int c){return sf[lst.item(count,r)][c] - (c==0 ? i0 : j0);});
         }
 
         w.end(pos);
@@ -394,9 +424,9 @@ void print_grid::start(lexer* p,dive* a)
         for(int d=0;d<4;++d)
         {
             const int_table &co=*paracoslicesf[d];
-            const auto lst = bk.paracoslice[d].list(count);
+            const index_lists &lst = bk.paracoslice[d];
 
-            w.put_table((long long)lst.size(),2,[&](long long r, int c){return co[lst[r]][c] - (c==0 ? i0 : j0);});
+            w.put_table((long long)lst.size(count),2,[&](long long r, int c){return co[lst.item(count,r)][c] - (c==0 ? i0 : j0);});
         }
 
         w.end(pos);
@@ -475,7 +505,13 @@ bool print_grid::print_global(lexer* p, dive* a)
     const int xma=a->xma, yma=a->yma, zma=a->zma;
     const int NI=a->knox+2*xma, NJ=a->knoy+2*yma, NK=a->knoz+2*zma;
 
+    // written to the file while it is built (tens of GB for large grids)
+    FILE* file = fopen("DIVEMesh_Grid/grid-global.dat","wb");
+    if(file==nullptr)
+    return false;
+
     w.buf.reserve(size_t(1)<<20);
+    w.open_sink(file);
     w.start(gridv2::magic_glob);
 
     // GHED
@@ -485,7 +521,7 @@ bool print_grid::print_global(lexer* p, dive* a)
                           p->C11, p->C12, p->C13, p->C14, p->C15, p->C16, p->C21, p->C22, p->C23,
                           a->i_dir, a->j_dir, a->k_dir, p->D10, p->B6, (p->G10>0 ? 1 : 0),
                           p->M11, p->M12, p->M13, p->M20, p->M30_x, p->M30_y, p->M30_z, p->M34, p->M35, p->M10,
-                          a->surfcount};
+                          head_count(a->surfcount)};
         const int nint = int(sizeof(iv)/sizeof(int));
         w.put_int(nint);
         for(int q=0;q<nint;++q)
@@ -513,7 +549,7 @@ bool print_grid::print_global(lexer* p, dive* a)
     w.end(pos);
 
     pos = w.begin("GSOL");
-    w.put_rle(size_t(NI)*size_t(NJ)*size_t(NK),[&](size_t q){int ii,jj,kk; cell3(q,ii,jj,kk); return a->solid(ii,jj,kk);});
+    w.put_rle(size_t(NI)*size_t(NJ)*size_t(NK),[&](size_t q){int ii,jj,kk; cell3(q,ii,jj,kk); return a->solid_at(ii,jj,kk);});
     w.end(pos);
 
     // GSLF: columns with the margins, i-j
@@ -581,13 +617,9 @@ bool print_grid::print_global(lexer* p, dive* a)
 
     w.finish();
 
-    FILE* file = fopen("DIVEMesh_Grid/grid-global.dat","wb");
-    bool ok = (file!=nullptr);
-    if(ok)
-    {
-        ok = (fwrite(w.buf.data(), w.buf.size(), 1, file)==1);
-        ok = (fclose(file)==0) && ok;
-    }
+    bool ok = w.close_sink();
+    ok = (fclose(file)==0) && ok;
+
     if(ok)
     cout<<" global grid file (M 50 "<<p->M50<<") ";
     return ok;

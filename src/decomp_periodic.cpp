@@ -103,39 +103,39 @@ void decomp::periodic_nb(lexer* p, dive* a)
 
 void decomp::periodic_count(lexer* p, dive* a)
 {
-    for(i=0;i<a->periodicXall[0];i++)
+    for(long long q=0;q<a->periodicXall[0];++q)
     {
-        n=a->subgrid(a->para1sf[i][0],a->para1sf[i][1],a->para1sf[i][2]);
+        n=a->subgrid(a->para1sf[q][0],a->para1sf[q][1],a->para1sf[q][2]);
         a->periodicX[n][0]++;
     }
 
-    for(i=0;i<a->periodicXall[1];i++)
+    for(long long q=0;q<a->periodicXall[1];++q)
     {
-        n=a->subgrid(a->para2sf[i][0],a->para2sf[i][1],a->para2sf[i][2]);
+        n=a->subgrid(a->para2sf[q][0],a->para2sf[q][1],a->para2sf[q][2]);
         a->periodicX[n][1]++;
     }
 
-    for(i=0;i<a->periodicXall[2];i++)
+    for(long long q=0;q<a->periodicXall[2];++q)
     {
-        n=a->subgrid(a->para3sf[i][0],a->para3sf[i][1],a->para3sf[i][2]);
+        n=a->subgrid(a->para3sf[q][0],a->para3sf[q][1],a->para3sf[q][2]);
         a->periodicX[n][2]++;
     }
 
-    for(i=0;i<a->periodicXall[3];i++)
+    for(long long q=0;q<a->periodicXall[3];++q)
     {
-        n=a->subgrid(a->para4sf[i][0],a->para4sf[i][1],a->para4sf[i][2]);
+        n=a->subgrid(a->para4sf[q][0],a->para4sf[q][1],a->para4sf[q][2]);
         a->periodicX[n][3]++;
     }
 
-    for(i=0;i<a->periodicXall[4];i++)
+    for(long long q=0;q<a->periodicXall[4];++q)
     {
-        n=a->subgrid(a->para5sf[i][0],a->para5sf[i][1],a->para5sf[i][2]);
+        n=a->subgrid(a->para5sf[q][0],a->para5sf[q][1],a->para5sf[q][2]);
         a->periodicX[n][4]++;
     }
 
-    for(i=0;i<a->periodicXall[5];i++)
+    for(long long q=0;q<a->periodicXall[5];++q)
     {
-        n=a->subgrid(a->para6sf[i][0],a->para6sf[i][1],a->para6sf[i][2]);
+        n=a->subgrid(a->para6sf[q][0],a->para6sf[q][1],a->para6sf[q][2]);
         a->periodicX[n][5]++;
     }
 }
