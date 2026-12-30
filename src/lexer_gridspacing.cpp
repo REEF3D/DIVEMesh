@@ -93,7 +93,25 @@ void lexer::gridspacing()
 
     // GRIDSPACING_FSF
     if(B101>0 || B102>0 || B103>0)
-    gridspacing_fsf();
+    {
+        gridspacing_fsf();
+        
+        // REEF3D reads a folded mesh without a word and computes on negative cells
+        auto check = [&](const double *X, int n, const char *d)
+        {
+            for(int q=0;q<n;++q)
+            if(!(X[q+marge+1]>X[q+marge]))
+            {
+                cout<<endl<<endl<<"!!! "<<d<<"-spacing: the mesh is folded, node "<<q+1<<" at "<<X[q+marge+1]<<" m does not lie above node "<<q
+                    <<" at "<<X[q+marge]<<" m; check B 101 - B 103 and B 111 - B 129 !!!"<<endl<<endl;
+                exit(1);
+            }
+        };
+        
+        check(XN,knox,"x");
+        check(YN,knoy,"y");
+        check(ZN,knoz,"z");
+    }
 
     cout<<".";
 

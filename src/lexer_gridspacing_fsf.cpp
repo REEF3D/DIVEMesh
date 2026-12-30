@@ -61,7 +61,7 @@ void lexer::gridspacing_fsf()
     {
         for(i=0;i<knox+1;++i)
         {
-            XN[IP] = lx * (exp(ex*double(i)*B111)-1.0)/(exp(B111-1.0)) + xmin;
+            XN[IP] = lx * (exp(ex*double(i)*B111)-1.0)/(exp(B111)-1.0) + xmin;
         }
     }
     else if(B101==4)
@@ -365,7 +365,7 @@ void lexer::gridspacing_fsf()
     {
         for(j=0;j<knoy+1;++j)
         {
-        YN[JP] = ly * (exp(ey*double(j)*B112)-1.0)/(exp(B112-1.0)) + ymin;
+        YN[JP] = ly * (exp(ey*double(j)*B112)-1.0)/(exp(B112)-1.0) + ymin;
         }
     }
     else if(B102==4)
